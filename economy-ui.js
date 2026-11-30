@@ -1,4 +1,4 @@
-/* kizamia-economy/economy-ui.js — v6 */
+/* kizamia-economy/economy-ui.js — v7 */
 (function (global) {
   'use strict';
 
@@ -46,7 +46,7 @@
     }
   }
 
-  // === Золотые акценты (не полная тема) ===
+  // === Золотая тема (только акценты) ===
   function applyGoldAccents() {
     if (!CFG.goldAccents) return;
     var on = false;
@@ -69,12 +69,74 @@
   }
 
   // === Курсоры ===
+  var _rgbTimer = null;
+  var _rgbCanvas = null;
+  var _rgbCtx = null;
+  var _rgbHue = 0;
+
+  function stopRgbAnimation() {
+    if (_rgbTimer) {
+      clearInterval(_rgbTimer);
+      _rgbTimer = null;
+    }
+  }
+
+  function startRgbAnimation() {
+    stopRgbAnimation();
+    if (!_rgbCanvas) {
+      _rgbCanvas = document.createElement('canvas');
+      _rgbCanvas.width = 24;
+      _rgbCanvas.height = 24;
+      _rgbCtx = _rgbCanvas.getContext('2d');
+    }
+    _rgbHue = 0;
+    _rgbTimer = setInterval(function () {
+      _rgbHue = (_rgbHue + 8) % 360;
+      var c = _rgbCtx;
+      c.clearRect(0, 0, 24, 24);
+
+      // Внешний круг с радужным градиентом
+      var grad;
+      if (c.createConicGradient) {
+        grad = c.createConicGradient(_rgbHue * Math.PI / 180, 12, 12);
+        grad.addColorStop(0,    'hsl(' + _rgbHue + ', 100%, 55%)');
+        grad.addColorStop(0.25, 'hsl(' + ((_rgbHue + 90) % 360) + ', 100%, 55%)');
+        grad.addColorStop(0.5,  'hsl(' + ((_rgbHue + 180) % 360) + ', 100%, 55%)');
+        grad.addColorStop(0.75, 'hsl(' + ((_rgbHue + 270) % 360) + ', 100%, 55%)');
+        grad.addColorStop(1,    'hsl(' + _rgbHue + ', 100%, 55%)');
+      } else {
+        grad = c.createLinearGradient(0, 0, 24, 24);
+        grad.addColorStop(0, 'hsl(' + _rgbHue + ', 100%, 55%)');
+        grad.addColorStop(1, 'hsl(' + ((_rgbHue + 180) % 360) + ', 100%, 55%)');
+      }
+      c.beginPath();
+      c.arc(12, 12, 10, 0, Math.PI * 2);
+      c.fillStyle = grad;
+      c.fill();
+
+      // Белый блик
+      c.beginPath();
+      c.arc(9, 9, 3, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(255,255,255,0.7)';
+      c.fill();
+
+      // Применяем к body
+      try {
+        var url = _rgbCanvas.toDataURL('image/png');
+        document.body.style.cursor = 'url("' + url + '") 12 12, auto';
+      } catch (e) {}
+    }, 80);
+  }
+
   function applyActiveCursor() {
     var type = 'default';
     try { type = E.getActiveCursor() || 'default'; } catch (e) {}
     var body = document.body;
+
+    // Останавливаем прежнюю анимацию и сбрасываем стили
+    stopRgbAnimation();
     body.style.cursor = '';
-    
+
     var old = document.querySelectorAll('.ke-cursor-style');
     for (var i = 0; i < old.length; i++) old[i].remove();
 
@@ -89,16 +151,23 @@
       return;
     }
 
+    if (type === 'rgb_flow') {
+      startRgbAnimation();
+      return;
+    }
+
+    // Для остальных — статичный SVG через CSS
     var style = document.createElement('style');
     style.className = 'ke-cursor-style';
     var css = '';
+
     if (type === 'dot_frame') {
       css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\'><rect x=\'2\' y=\'2\' width=\'20\' height=\'20\' rx=\'4\' fill=\'none\' stroke=\'%23ff1744\' stroke-width=\'2\'/><circle cx=\'12\' cy=\'12\' r=\'3\' fill=\'%23ff1744\'/></svg>") 12 12, auto !important; }';
-    } else if (type === 'rgb_flow') {
-      css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\'><defs><linearGradient id=\'g\' x1=\'0\' y1=\'0\' x2=\'1\' y2=\'1\'><stop offset=\'0%25\' stop-color=\'%23ff1744\'/><stop offset=\'50%25\' stop-color=\'%234299e1\'/><stop offset=\'100%25\' stop-color=\'%2310b981\'/></linearGradient></defs><circle cx=\'12\' cy=\'12\' r=\'8\' fill=\'url(%23g)\'/></svg>") 12 12, auto !important; }';
     } else if (type === 'finger') {
-      css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\'><path d=\'M9 11V5a2 2 0 1 1 4 0v6\' fill=\'%23ffd166\' stroke=\'%23333\' stroke-width=\'1.5\'/><path d=\'M13 11V9a2 2 0 1 1 4 0v4a6 6 0 0 1-6 6H9a5 5 0 0 1-5-5v-2a2 2 0 0 1 4 0v1\' fill=\'%23ffd166\' stroke=\'%23333\' stroke-width=\'1.5\'/></svg>") 8 0, auto !important; }';
+      // Просто палец, указывающий вверх — без кисти руки
+      css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'28\' viewBox=\'0 0 24 28\'><path d=\'M12 2 C14.5 2 16 3.5 16 6 L16 14 L17.5 14 C18.5 14 19 14.8 19 15.5 L19 18 C19 23 16 26 12 26 C8 26 5 23 5 18 L5 15.5 C5 14.8 5.5 14 6.5 14 L8 14 L8 6 C8 3.5 9.5 2 12 2 Z\' fill=\'%23ffd166\' stroke=\'%23333\' stroke-width=\'1.4\'/><path d=\'M9 8 L9 14 M15 8 L15 14\' stroke=\'%23cc9900\' stroke-width=\'1\' opacity=\'0.6\'/></svg>") 12 2, auto !important; }';
     }
+
     style.textContent = css;
     document.head.appendChild(style);
   }
