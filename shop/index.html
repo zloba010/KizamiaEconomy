@@ -1,0 +1,375 @@
+/* kizamia-economy/shop/shop.js */
+
+(function () {
+  'use strict';
+
+  if (!window.KizamiaEconomy) {
+    console.error('KizamiaEconomy не загружен!');
+    return;
+  }
+  const E = window.KizamiaEconomy;
+
+  // Определения товаров
+  const PRODUCTS = [
+    // Дешевые
+    {
+      id: 'name', category: 'cheap', price: 100,
+      icon: '🏷️', title: 'Обращение по имени',
+      desc: 'Заменит безликое «Доброе утро» на «Доброе утро, [Ваше имя]» на главной странице.'
+    },
+    // Средние
+    {
+      id: 'cursor_pack', category: 'mid', price: 250,
+      icon: '🖱️', title: 'Набор курсоров',
+      desc: '3 уникальных анимированных курсора на выбор: Точка в рамке, РГБ переливание, Палец.'
+    },
+    {
+      id: 'custom_cursor', category: 'mid', price: 500,
+      icon: '🖼️', title: 'Кастомный курсор',
+      desc: 'Загрузите свой PNG-курсор (до 64x64). Он применится на всех сайтах Kizamia.'
+    },
+    // Дорогие
+    {
+      id: 'booster_x2', category: 'expensive', price: 1500,
+      icon: '⚡', title: 'Бустер ×2',
+      desc: 'Удваивает все получаемые монеты на 7 дней. Время нельзя продлить, пока не истечёт.'
+    },
+    {
+      id: 'gold_theme', category: 'expensive', price: 5000,
+      icon: '👑', title: 'Золотая тема «Я тут Босс!»',
+      desc: 'Эксклюзивный золотой стиль для всех сайтов экосистемы. Меняет цвета и добавляет анимации.'
+    }
+  ];
+
+  // DOM-элементы
+  const grids = {
+    cheap: document.getElementById('grid-cheap'),
+    mid: document.getElementById('grid-mid'),
+    expensive: document.getElementById('grid-expensive')
+  };
+
+  // === Инициализация ===
+  function init() {
+    renderAll();
+    setupDataManagement();
+    setupModals();
+    E.subscribe(renderAll); // перерисовка при изменении баланса/покупок
+  }
+
+  // === Отрисовка ===
+  function renderAll() {
+    // Очищаем сетки
+    Object.values(grids).forEach(g => g.innerHTML = '');
+
+    PRODUCTS.forEach(product => {
+      const card = createCard(product);
+      grids[product.category].appendChild(card);
+    });
+  }
+
+  function createCard(product) {
+    const div = document.createElement('div');
+    div.className = 'shop-card';
+
+    const isOwned = E.hasItem(product.id);
+    const coins = E.getCoins();
+    const canAfford = coins >= product.price;
+
+    let buttonHtml = '';
+    if (isOwned) {
+      buttonHtml = `<button class="btn owned" disabled>✓ Куплено</button>`;
+    } else {
+      buttonHtml = `<button class="btn buy" data-id="${product.id}" ${!canAfford ? 'disabled' : ''}>
+        ${!canAfford ? 'Не хватает монет' : 'Купить'}
+      </button>`;
+    }
+
+    div.innerHTML = `
+      <div class="card-icon">${product.icon}</div>
+      <div class="card-title">${product.title}</div>
+      <div class="card-desc">${product.desc}</div>
+      <div class="card-footer">
+        <div class="card-price">${product.price}</div>
+      </div>
+      ${buttonHtml}
+      <div class="card-controls" id="controls-${product.id}" style="display:none;"></div>
+    `;
+
+    // Обработчик кнопки "Купить"
+    const btn = div.querySelector('.btn.buy');
+    if (btn) {
+      btn.addEventListener('click', () => buyProduct(product));
+    }
+
+    // Рендер активных элементов (если предмет уже куплен)
+    if (isOwned) {
+      const controls = div.querySelector('.card-controls');
+      controls.style.display = 'block';
+      renderControls(product.id, controls);
+    }
+
+    return div;
+  }
+
+  // === Логика покупки ===
+  function buyProduct(product) {
+    const res = E.spendCoins(product.price, product.id);
+    if (!res.ok) {
+      alert('Недостаточно монет!');
+      return;
+    }
+    E.unlockItem(product.id);
+    
+    // Специфичная логика после покупки
+    if (product.id === 'name') {
+      openNameModal();
+    } else if (product.id === 'custom_cursor') {
+      openCursorModal();
+    } else if (product.id === 'booster_x2') {
+      activateBooster();
+    } else if (product.id === 'gold_theme') {
+      E.setGoldTheme(true);
+    }
+
+    // Перерисовка произойдёт автоматически через E.subscribe
+  }
+
+  // === Управление купленными товарами ===
+  function renderControls(id, container) {
+    container.innerHTML = '';
+
+    if (id === 'name') {
+      const currentName = E.getUserName() || '';
+      container.innerHTML = `
+        <label>Ваше имя</label>
+        <input type="text" id="input-name" value="${currentName}" placeholder="Введите имя..." maxlength="20">
+        <button class="btn small-btn" id="btn-save-name">Сохранить</button>
+      `;
+      container.querySelector('#btn-save-name').onclick = () => {
+        const val = container.querySelector('#input-name').value.trim();
+        if (val) { E.setUserName(val); alert('Имя сохранено!'); }
+      };
+    }
+
+    if (id === 'cursor_pack') {
+      const active = E.getActiveCursor();
+      container.innerHTML = `
+        <label>Выберите курсор</label>
+        <select id="select-cursor">
+          <option value="default" ${active === 'default' ? 'selected' : ''}>По умолчанию</option>
+          <option value="dot_frame" ${active === 'dot_frame' ? 'selected' : ''}>Точка в рамке</option>
+          <option value="rgb_flow" ${active === 'rgb_flow' ? 'selected' : ''}>РГБ переливание</option>
+          <option value="finger" ${active === 'finger' ? 'selected' : ''}>Палец</option>
+        </select>
+      `;
+      container.querySelector('#select-cursor').onchange = (e) => {
+        E.setActiveCursor(e.target.value);
+        applyCursorGlobal(e.target.value);
+      };
+    }
+
+    if (id === 'custom_cursor') {
+      const hasCustom = !!E.getCustomCursor();
+      container.innerHTML = `
+        <button class="btn small-btn" id="btn-upload-cursor">${hasCustom ? 'Заменить PNG' : 'Загрузить PNG'}</button>
+        ${hasCustom ? '<button class="btn small-btn secondary" id="btn-use-custom">Использовать</button>' : ''}
+      `;
+      container.querySelector('#btn-upload-cursor').onclick = openCursorModal;
+      if (hasCustom) {
+        container.querySelector('#btn-use-custom').onclick = () => {
+          E.setActiveCursor('custom');
+          applyCursorGlobal('custom');
+        };
+      }
+    }
+
+    if (id === 'booster_x2') {
+      const state = E.getState();
+      const b = state.boosters.x2_7days;
+      if (b.active && b.expires > Date.now()) {
+        const left = b.expires - Date.now();
+        const days = Math.floor(left / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((left % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+        container.innerHTML = `<div class="timer-badge">Активен: ${days} д ${hours} ч</div>`;
+      } else {
+        container.innerHTML = `<button class="btn small-btn" id="btn-activate-booster">Активировать бустер</button>`;
+        container.querySelector('#btn-activate-booster').onclick = activateBooster;
+      }
+    }
+
+    if (id === 'gold_theme') {
+      const active = E.isGoldTheme();
+      container.innerHTML = `
+        <button class="btn small-btn ${active ? 'secondary' : ''}" id="btn-toggle-gold">
+          ${active ? 'Деактивировать' : 'Активировать'}
+        </button>
+      `;
+      container.querySelector('#btn-toggle-gold').onclick = () => {
+        const newState = !E.isGoldTheme();
+        E.setGoldTheme(newState);
+        if (newState) loadGoldTheme(); else unloadGoldTheme();
+        renderAll();
+      };
+    }
+  }
+
+  // === Специфичные действия ===
+  function activateBooster() {
+    const state = E.getState();
+    const b = state.boosters.x2_7days;
+    if (b.active && b.expires > Date.now()) {
+      alert('Бустер уже активен!');
+      return;
+    }
+    // Устанавливаем бустер на 7 дней
+    const expires = Date.now() + 7 * 24 * 60 * 60 * 1000;
+    const raw = JSON.parse(localStorage.getItem('kizamia_economy_v1'));
+    raw.boosters.x2_7days = { active: true, expires: expires };
+    localStorage.setItem('kizamia_economy_v1', JSON.stringify(raw));
+    
+    // Уведомляем модуль об изменении (перечитываем состояние)
+    E.init(); 
+    alert('Бустер ×2 активирован на 7 дней!');
+  }
+
+  // === Применение курсоров ===
+  function applyCursorGlobal(type) {
+    if (type === 'default') {
+      document.body.style.cursor = 'auto';
+      return;
+    }
+    if (type === 'custom') {
+      const b64 = E.getCustomCursor();
+      if (b64) document.body.style.cursor = `url(${b64}), auto`;
+      return;
+    }
+    // Готовые курсоры
+    let cursorCss = 'auto';
+    if (type === 'dot_frame') cursorCss = 'crosshair'; // Упрощенно
+    if (type === 'rgb_flow') cursorCss = 'pointer';    // Упрощенно
+    if (type === 'finger') cursorCss = 'grab';         // Упрощенно
+    document.body.style.cursor = cursorCss;
+  }
+
+  // === Золотая тема ===
+  function loadGoldTheme() {
+    if (!document.getElementById('gold-theme-css')) {
+      const link = document.createElement('link');
+      link.id = 'gold-theme-css';
+      link.rel = 'stylesheet';
+      link.href = '../gold-theme.css';
+      document.head.appendChild(link);
+    }
+  }
+  function unloadGoldTheme() {
+    const link = document.getElementById('gold-theme-css');
+    if (link) link.remove();
+  }
+
+  // === Модалки ===
+  function setupModals() {
+    // Имя
+    const nameModal = document.getElementById('name-modal');
+    document.getElementById('name-cancel').onclick = () => nameModal.classList.remove('show');
+    document.getElementById('name-save').onclick = () => {
+      const val = document.getElementById('name-input').value.trim();
+      if (val) {
+        E.setUserName(val);
+        nameModal.classList.remove('show');
+        renderAll();
+      }
+    };
+
+    // Курсор
+    const cursorModal = document.getElementById('cursor-modal');
+    document.getElementById('cursor-cancel').onclick = () => cursorModal.classList.remove('show');
+    document.getElementById('cursor-file').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      
+      if (file.size > 500 * 1024) {
+        alert('Файл слишком большой (макс. 500 КБ)');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          // Ресайз до 64x64
+          const canvas = document.createElement('canvas');
+          canvas.width = 64;
+          canvas.height = 64;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 64, 64);
+          const b64 = canvas.toDataURL('image/png');
+          
+          E.setCustomCursor(b64);
+          E.setActiveCursor('custom');
+          applyCursorGlobal('custom');
+          
+          cursorModal.classList.remove('show');
+          renderAll();
+          alert('Курсор загружен и применён!');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    };
+  }
+
+  function openNameModal() {
+    const input = document.getElementById('name-input');
+    input.value = E.getUserName() || '';
+    document.getElementById('name-modal').classList.add('show');
+    setTimeout(() => input.focus(), 100);
+  }
+
+  function openCursorModal() {
+    document.getElementById('cursor-file').value = '';
+    document.getElementById('cursor-modal').classList.add('show');
+  }
+
+  // === Экспорт / Импорт ===
+  function setupDataManagement() {
+    document.getElementById('btn-export').onclick = () => {
+      const data = E.exportData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `kizamia-economy-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    };
+
+    document.getElementById('btn-import').onclick = () => {
+      document.getElementById('import-file').click();
+    };
+
+    document.getElementById('import-file').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const json = JSON.parse(ev.target.result);
+          const res = E.importData(json);
+          if (res.ok) {
+            alert('Данные успешно импортированы!');
+            renderAll();
+          } else {
+            alert('Ошибка импорта: ' + res.reason);
+          }
+        } catch (err) {
+          alert('Неверный формат файла');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = ''; // сброс
+    };
+  }
+
+  // Запуск
+  init();
+})();
