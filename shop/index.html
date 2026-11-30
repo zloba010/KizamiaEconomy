@@ -113,7 +113,7 @@
 
 <main class="shop-container">
   <div class="shop-intro">
-    <p>Трать заработанные монеты на улучшения. Монеты начисляются за активность в сервисах экосистемы.</p>
+    <p>Трать заработанные монеты на улучшения. Монеты начисляются за активность в сервисах экосистемы. Просто пользуйся нашими бесплатными сервисами и зарабатывай монетки. </p>
   </div>
 
   <h2 class="category-title">Базовые улучшения</h2>
@@ -173,10 +173,10 @@
 
   const PRODUCTS = [
     { id: 'name', category: 'cheap', price: 100, icon: '🏷️', title: 'Обращение по имени', desc: 'Заменит безликое «Доброе утро» на «Доброе утро, [Ваше имя]» на главной странице.' },
-    { id: 'cursor_pack', category: 'mid', price: 250, icon: '🖱️', title: 'Набор курсоров', desc: '3 уникальных анимированных курсора на выбор: Точка в рамке, РГБ переливание, Палец.' },
+    { id: 'cursor_pack', category: 'mid', price: 250, icon: '🖱️', title: 'Набор курсоров', desc: '3 уникальных курсора. вам точно понравится!' },
     { id: 'custom_cursor', category: 'mid', price: 500, icon: '🖼️', title: 'Кастомный курсор', desc: 'Загрузите свой PNG-курсор (до 64x64). Он применится на всех сайтах Kizamia.' },
     { id: 'booster_x2', category: 'expensive', price: 1500, icon: '⚡', title: 'Бустер ×2', desc: 'Удваивает все получаемые монеты на 7 дней. Время нельзя продлить, пока не истечёт.' },
-    { id: 'gold_theme', category: 'expensive', price: 5000, icon: '👑', title: 'Золотая тема «Я тут Босс!»', desc: 'Эксклюзивный золотой стиль для всех сайтов экосистемы. Меняет цвета и добавляет анимации.' }
+    { id: 'gold_theme', category: 'expensive', price: 5000, icon: '👑', title: 'Золотая тема «Я тут Босс!»', desc: 'Только настоящие Boss`ы достойны жить в роскоши! На новой вкладке появится особая тема, доступная только Настоящим Boss`ам, а остальные сервисы получат аккуратную позолоту, что бы вы никогда не забывали о том, что вы настоящий Boss!' }
   ];
 
   const grids = {
@@ -268,9 +268,9 @@
         <label>Выберите курсор</label>
         <select id="select-cursor">
           <option value="default" ${active === 'default' ? 'selected' : ''}>По умолчанию</option>
-          <option value="dot_frame" ${active === 'dot_frame' ? 'selected' : ''}>Точка в рамке</option>
-          <option value="rgb_flow" ${active === 'rgb_flow' ? 'selected' : ''}>РГБ переливание</option>
-          <option value="finger" ${active === 'finger' ? 'selected' : ''}>Палец</option>
+          <option value="dot_frame" ${active === 'dot_frame' ? 'selected' : ''}>Прицельный клик</option>
+          <option value="rgb_flow" ${active === 'rgb_flow' ? 'selected' : ''}>RGB - неон</option>
+          <option value="finger" ${active === 'finger' ? 'selected' : ''}>Liqud-Glass classic</option>
         </select>`;
       container.querySelector('#select-cursor').onchange = (e) => E.setActiveCursor(e.target.value);
     }
