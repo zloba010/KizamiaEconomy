@@ -1,0 +1,62 @@
+/* kizamia-economy/economy-ui.css */
+.ke-balance {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 99998;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 999px;
+  font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: #222;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease;
+}
+.ke-balance:hover { transform: translateY(-1px); }
+.ke-balance .ke-coin {
+  font-size: 18px;
+  line-height: 1;
+}
+.ke-balance .ke-num { font-variant-numeric: tabular-nums; }
+
+/* бустер-бейдж */
+.ke-boost {
+  margin-left: 4px;
+  padding: 2px 6px;
+  background: linear-gradient(135deg, #ffd166, #ff9f1c);
+  color: #4a2a00;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* тост "+5" */
+.ke-toast {
+  position: fixed;
+  top: 70px;
+  right: 16px;
+  z-index: 99999;
+  padding: 8px 14px;
+  background: linear-gradient(135deg, #ffd166, #ffb347);
+  color: #3a2200;
+  font: 700 14px/1 system-ui, sans-serif;
+  border-radius: 999px;
+  box-shadow: 0 4px 16px rgba(255, 165, 0, 0.4);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.9);
+  animation: ke-toast-in 2s ease forwards;
+}
+@keyframes ke-toast-in {
+  0%   { opacity: 0; transform: translateY(-8px) scale(0.9); }
+  15%  { opacity: 1; transform: translateY(0) scale(1); }
+  80%  { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(0.98); }
+}
