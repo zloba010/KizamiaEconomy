@@ -1,19 +1,5 @@
-/* kizamia-economy/economy-ui.js — v2
- * Виджет баланса + тосты. Поддерживает режимы:
- *   - 'fixed'  — фиксированный угол (по умолчанию)
- *   - 'inline' — вставка в указанный контейнер
- *   - 'off'    — виджет не показывать
- *
- * Конфиг (до подключения скрипта):
- *   window.KIZAMIA_ECONOMY_UI = {
- *     mode: 'fixed' | 'inline' | 'off',
- *     container: '#selector',            // для inline
- *     insertPosition: 'after' | 'before' | 'first' | 'last',
- *     position: 'top-right' | 'top-left' | 'bottom-right' | 'bottom-left',
- *     offset: { top, right, bottom, left },
- *     fallback: 'fixed' | 'off',         // если container не найден
- *     silent: false                       // true = не показывать тосты
- *   };
+/* kizamia-economy/economy-ui.js — v3
+ * Виджет баланса, тосты, золотая тема, курсоры.
  */
 (function (global) {
   'use strict';
@@ -61,6 +47,68 @@
     }
   }
 
+  // === Золотая тема ===
+  function applyGoldTheme() {
+    var on = false;
+    try { on = E.isGoldTheme(); } catch (e) {}
+    var linkId = 'kizamia-gold-theme-css';
+    var link = document.getElementById(linkId);
+    if (on) {
+      document.body.classList.add('ke-gold-theme');
+      if (!link) {
+        link = document.createElement('link');
+        link.id = linkId;
+        link.rel = 'stylesheet';
+        link.href = 'https://zloba010.github.io/KizamiaEconomy/gold-theme.css';
+        document.head.appendChild(link);
+      }
+    } else {
+      document.body.classList.remove('ke-gold-theme');
+      if (link) link.remove();
+    }
+  }
+
+  // === Курсоры ===
+  function applyActiveCursor() {
+    var type = 'default';
+    try { type = E.getActiveCursor() || 'default'; } catch (e) {}
+    var body = document.body;
+    body.style.cursor = '';
+    
+    var old = document.querySelectorAll('.ke-cursor-style');
+    for (var i = 0; i < old.length; i++) old[i].remove();
+
+    if (type === 'default') return;
+
+    if (type === 'custom') {
+      var b64 = null;
+      try { b64 = E.getCustomCursor(); } catch (e) {}
+      if (b64) {
+        body.style.cursor = 'url("' + b64 + '"), auto';
+      }
+      return;
+    }
+
+    var style = document.createElement('style');
+    style.className = 'ke-cursor-style';
+    var css = '';
+    if (type === 'dot_frame') {
+      css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\'><rect x=\'2\' y=\'2\' width=\'20\' height=\'20\' rx=\'4\' fill=\'none\' stroke=\'%23ff1744\' stroke-width=\'2\'/><circle cx=\'12\' cy=\'12\' r=\'3\' fill=\'%23ff1744\'/></svg>") 12 12, auto !important; }';
+    } else if (type === 'rgb_flow') {
+      css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\'><defs><linearGradient id=\'g\' x1=\'0\' y1=\'0\' x2=\'1\' y2=\'1\'><stop offset=\'0%25\' stop-color=\'%23ff1744\'/><stop offset=\'50%25\' stop-color=\'%234299e1\'/><stop offset=\'100%25\' stop-color=\'%2310b981\'/></linearGradient></defs><circle cx=\'12\' cy=\'12\' r=\'8\' fill=\'url(%23g)\'/></svg>") 12 12, auto !important; }';
+    } else if (type === 'finger') {
+      css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\'><path d=\'M9 11V5a2 2 0 1 1 4 0v6\' fill=\'%23ffd166\' stroke=\'%23333\' stroke-width=\'1.5\'/><path d=\'M13 11V9a2 2 0 1 1 4 0v4a6 6 0 0 1-6 6H9a5 5 0 0 1-5-5v-2a2 2 0 0 1 4 0v1\' fill=\'%23ffd166\' stroke=\'%23333\' stroke-width=\'1.5\'/></svg>") 8 0, auto !important; }';
+    }
+    style.textContent = css;
+    document.head.appendChild(style);
+  }
+
+  function applyUserPrefs() {
+    applyGoldTheme();
+    applyActiveCursor();
+  }
+
+  // === Позиционирование виджета ===
   function applyFixedPosition(node) {
     node.classList.add('ke-balance--fixed');
     var pos = CFG.position || 'top-right';
@@ -81,37 +129,25 @@
     if (!container) return false;
     var pos = CFG.insertPosition || 'after';
     if (pos === 'after') {
-      if (container.parentNode) {
-        container.parentNode.insertBefore(node, container.nextSibling);
-        return true;
-      }
+      if (container.parentNode) { container.parentNode.insertBefore(node, container.nextSibling); return true; }
       return false;
     }
     if (pos === 'before') {
-      if (container.parentNode) {
-        container.parentNode.insertBefore(node, container);
-        return true;
-      }
+      if (container.parentNode) { container.parentNode.insertBefore(node, container); return true; }
       return false;
     }
-    if (pos === 'first') {
-      container.insertBefore(node, container.firstChild);
-      return true;
-    }
-    if (pos === 'last') {
-      container.appendChild(node);
-      return true;
-    }
+    if (pos === 'first') { container.insertBefore(node, container.firstChild); return true; }
+    if (pos === 'last') { container.appendChild(node); return true; }
     return false;
   }
 
   function mount() {
     if (mounted) return;
+    
     if (CFG.mode === 'off') {
       mounted = true;
-      // Виджет не создаём, но подписку на изменения держим (для тостов,
-      // если они не запрещены). Тосты отключаются флагом silent.
-      E.subscribe(function () { /* no-op */ });
+      E.subscribe(applyUserPrefs);
+      applyUserPrefs();
       return;
     }
 
@@ -132,11 +168,11 @@
       applyInlineNode(el);
       placed = insertInline(el);
       if (!placed) {
-        // Fallback
         if (CFG.fallback === 'off') {
           el = null;
           mounted = true;
-          E.subscribe(function () {});
+          E.subscribe(applyUserPrefs);
+          applyUserPrefs();
           return;
         }
         applyFixedPosition(el);
@@ -148,7 +184,9 @@
     }
 
     E.subscribe(render);
+    E.subscribe(applyUserPrefs);
     render();
+    applyUserPrefs();
     mounted = true;
   }
 
