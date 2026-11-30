@@ -1,6 +1,4 @@
-/* kizamia-economy/economy-ui.js — v3
- * Виджет баланса, тосты, золотая тема, курсоры.
- */
+/* kizamia-economy/economy-ui.js — v4 */
 (function (global) {
   'use strict';
 
@@ -144,6 +142,7 @@
   function mount() {
     if (mounted) return;
     
+    // ВАЖНО: Если режим off, мы вообще ничего не создаём.
     if (CFG.mode === 'off') {
       mounted = true;
       E.subscribe(applyUserPrefs);
