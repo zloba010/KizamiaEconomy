@@ -1,89 +1,67 @@
-/* kizamia-economy/gold-theme.css — v1 */
+/* kizamia-economy/gold-theme.css — v2
+ * Только акценты. Применяется на всех сайтах, кроме TroubleTab.
+ * Не меняет фон, не перекрашивает карточки.
+ */
 
 :root {
-  --gold-bg: linear-gradient(135deg, #fffbea 0%, #fff4c2 100%);
   --gold-accent: #d4af37;
   --gold-accent-2: #b8860b;
-  --gold-text: #4a2a00;
-  --gold-glow: 0 0 20px rgba(212, 175, 55, 0.45);
-}
-
-/* === Общий фон и рамки === */
-body.ke-gold-theme {
-  background: var(--gold-bg) !important;
-}
-
-body.ke-gold-theme .lib-header,
-body.ke-gold-theme .reader-header,
-body.ke-gold-theme .reader-footer,
-body.ke-gold-theme .top-bar,
-body.ke-gold-theme .main-container,
-body.ke-gold-theme .note,
-body.ke-gold-theme .book-item,
-body.ke-gold-theme .continue-card,
-body.ke-gold-theme .panel,
-body.ke-gold-theme .hero-card,
-body.ke-gold-theme .detail-card,
-body.ke-gold-theme .forecast-section {
-  border-color: var(--gold-accent) !important;
-  box-shadow: var(--gold-glow), var(--shadow) !important;
+  --gold-glow: 0 0 14px rgba(212, 175, 55, 0.4);
 }
 
 /* === Кнопки === */
 body.ke-gold-theme .btn-primary,
 body.ke-gold-theme .nav-btn,
 body.ke-gold-theme .pill-btn,
-body.ke-gold-theme .icon-btn:hover {
+body.ke-gold-theme .icon-btn:hover,
+body.ke-gold-theme .search-btn:hover,
+body.ke-gold-theme button.primary,
+body.ke-gold-theme .ke-balance {
   background: linear-gradient(135deg, var(--gold-accent) 0%, var(--gold-accent-2) 100%) !important;
   color: #fff !important;
   border-color: var(--gold-accent-2) !important;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition: transform 0.15s, box-shadow 0.2s;
 }
 body.ke-gold-theme .btn-primary:hover,
 body.ke-gold-theme .nav-btn:hover,
-body.ke-gold-theme .pill-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.6) !important;
+body.ke-gold-theme .pill-btn:hover,
+body.ke-gold-theme .ke-balance:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(212, 175, 55, 0.45) !important;
 }
 
-/* === Акценты текста === */
+/* === Акцентный текст и ссылки === */
 body.ke-gold-theme .brand h1,
 body.ke-gold-theme .logo,
 body.ke-gold-theme .hero-city,
 body.ke-gold-theme .category-title,
-body.ke-gold-theme .shop-header h1 {
-  background: linear-gradient(135deg, #d4af37, #b8860b);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-weight: 900 !important;
+body.ke-gold-theme .shop-header h1,
+body.ke-gold-theme .shop-card .card-price,
+body.ke-gold-theme .back-link:hover,
+body.ke-gold-theme .footer a:hover {
+  color: var(--gold-accent-2) !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--gold-accent-2) !important;
 }
 
-/* === Особый блеск на карточках === */
-@keyframes gold-shimmer {
-  0%   { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-body.ke-gold-theme .note:hover,
-body.ke-gold-theme .book-item:hover,
-body.ke-gold-theme .continue-card:hover,
-body.ke-gold-theme .detail-card:hover {
-  background-image: linear-gradient(120deg, transparent 30%, rgba(212, 175, 55, 0.25) 50%, transparent 70%);
-  background-size: 200% 100%;
-  animation: gold-shimmer 1.5s infinite;
-}
-
-/* === Виджет баланса в золотой теме === */
-body.ke-gold-theme .ke-balance {
-  background: linear-gradient(135deg, #fff8dc 0%, #ffe066 100%) !important;
-  border-color: var(--gold-accent) !important;
-  color: #4a2a00 !important;
-  box-shadow: var(--gold-glow) !important;
+/* === Активные чипы / табы === */
+body.ke-gold-theme .chip.active,
+body.ke-gold-theme .collection-pill.active,
+body.ke-gold-theme .harmony-btn.on,
+body.ke-gold-theme .forecast-day.today {
+  background: linear-gradient(135deg, var(--gold-accent) 0%, var(--gold-accent-2) 100%) !important;
+  color: #fff !important;
+  border-color: var(--gold-accent-2) !important;
 }
 
 /* === Тосты "+N" === */
 body.ke-gold-theme .ke-toast {
   background: linear-gradient(135deg, #ffd700, #b8860b) !important;
   color: #fff !important;
-  box-shadow: 0 4px 16px rgba(184, 134, 11, 0.6) !important;
+}
+
+/* === Бейдж бустера === */
+body.ke-gold-theme .ke-boost {
+  background: linear-gradient(135deg, #ffd700, #b8860b) !important;
+  color: #fff !important;
 }
