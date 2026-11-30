@@ -1,10 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kizamia Shop</title>
+<!-- Стили виджета баланса -->
+<link rel="stylesheet" href="../economy-ui.css">
+<style>
+  :root {
+    --bg: #f4ebd9; --text: #3e2723; --muted: rgba(62, 39, 35, 0.65);
+    --border: #e0d5c1; --accent: #ff1744; --accent-hover: #d50000;
+    --success: #10b981; --shadow: 0 8px 30px rgba(0,0,0,0.06);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh; padding: 20px;
+  }
+  .shop-header {
+    max-width: 1200px; margin: 0 auto 30px; display: flex;
+    justify-content: space-between; align-items: center;
+    padding-bottom: 16px; border-bottom: 2px solid var(--border);
+    padding-right: 120px; /* чтобы виджет баланса не перекрывал */
+  }
+  .header-left { display: flex; align-items: center; gap: 20px; }
+  .back-link { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; transition: color 0.2s; }
+  .back-link:hover { color: var(--accent); }
+  .shop-header h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; }
+  .shop-container { max-width: 1200px; margin: 0 auto; }
+  .shop-intro { margin-bottom: 30px; color: var(--muted); font-size: 15px; }
+  .category-title {
+    font-size: 18px; font-weight: 800; margin: 30px 0 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .category-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+  .shop-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 20px;
+    padding: 24px; box-shadow: var(--shadow); display: flex; flex-direction: column;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .shop-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.1); }
+  .card-icon { font-size: 40px; margin-bottom: 12px; line-height: 1; }
+  .card-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .card-desc { font-size: 14px; color: var(--muted); line-height: 1.5; flex: 1; margin-bottom: 20px; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+  .card-price { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 4px; }
+  .card-price::before { content: '🪙'; font-size: 14px; }
+  .btn {
+    background: var(--accent); color: #fff; border: none; padding: 10px 20px;
+    border-radius: 12px; font-weight: 700; font-size: 14px; cursor: pointer;
+    transition: all 0.15s; text-align: center;
+  }
+  .btn:hover { background: var(--accent-hover); }
+  .btn:active { transform: scale(0.97); }
+  .btn.buy { width: 100%; margin-top: 16px; }
+  .btn.owned {
+    background: #e8f5e9; color: var(--success); border: 1px solid #c8e6c9;
+    cursor: default; width: 100%; margin-top: 16px;
+  }
+  .btn.owned:hover { background: #e8f5e9; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn.secondary:hover { background: #f8f4ed; }
+  .card-controls { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--border); }
+  .card-controls input, .card-controls select {
+    width: 100%; height: 38px; padding: 0 10px; border: 1px solid var(--border);
+    border-radius: 8px; font-family: inherit; font-size: 14px; margin-bottom: 10px; outline: none;
+  }
+  .card-controls input:focus, .card-controls select:focus { border-color: var(--accent); }
+  .card-controls label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: var(--muted); }
+  .card-controls .small-btn { padding: 6px 12px; font-size: 12px; border-radius: 6px; margin-right: 8px; }
+  .timer-badge {
+    display: inline-block; padding: 4px 8px; background: #fff3e0;
+    color: #e65100; border-radius: 6px; font-size: 12px; font-weight: 700; margin-top: 10px;
+  }
+  .data-management {
+    margin-top: 60px; padding: 24px; background: rgba(255, 255, 255, 0.5);
+    border-radius: 20px; border: 1px solid var(--border);
+  }
+  .data-management h3 { font-size: 16px; margin-bottom: 8px; }
+  .data-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+  .modal.show { display: flex; }
+  .modal-box {
+    background: #fff; padding: 24px; border-radius: 16px; width: 100%; max-width: 400px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-box h3 { font-size: 18px; margin-bottom: 8px; }
+  .modal-box p { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+  .modal-box input {
+    width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--border);
+    border-radius: 10px; font-size: 16px; outline: none; margin-bottom: 20px;
+  }
+  .modal-box input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-actions button {
+    flex: 1; height: 42px; border-radius: 10px; border: 1px solid var(--border);
+    background: #f5f5f5; font-weight: 600; cursor: pointer;
+  }
+  .modal-actions button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="shop-header">
+  <div class="header-left">
+    <a href="https://zloba010.github.io/troubletab/" class="back-link">← На главную</a>
+    <h1>Магазин Kizamia</h1>
+  </div>
+</header>
+
+<main class="shop-container">
+  <div class="shop-intro">
+    <p>Трать заработанные монеты на улучшения. Монеты начисляются за активность в сервисах экосистемы.</p>
+  </div>
+
+  <h2 class="category-title">Базовые улучшения</h2>
+  <div class="shop-grid" id="grid-cheap"></div>
+
+  <h2 class="category-title">Стиль и кастомизация</h2>
+  <div class="shop-grid" id="grid-mid"></div>
+
+  <h2 class="category-title">Для боссов</h2>
+  <div class="shop-grid" id="grid-expensive"></div>
+
+  <div class="data-management">
+    <h3>Управление данными</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">Сохраните свои монеты и покупки перед очисткой кэша браузера.</p>
+    <div class="data-actions">
+      <button class="btn secondary" id="btn-export">📥 Экспорт данных</button>
+      <button class="btn secondary" id="btn-import">📤 Импорт данных</button>
+      <input type="file" id="import-file" accept=".json" hidden>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="name-modal">
+  <div class="modal-box">
+    <h3>Как вас зовут?</h3>
+    <p>Это имя будет отображаться в приветствии на главной странице.</p>
+    <input type="text" id="name-input" placeholder="Например: Иван" maxlength="20">
+    <div class="modal-actions">
+      <button id="name-cancel">Отмена</button>
+      <button id="name-save" class="primary">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="cursor-modal">
+  <div class="modal-box">
+    <h3>Загрузить свой курсор</h3>
+    <p>Выберите PNG-файл (до 64x64 пикселей, до 500 КБ).</p>
+    <input type="file" id="cursor-file" accept="image/png" style="height:auto;padding:10px;">
+    <div class="modal-actions">
+      <button id="cursor-cancel">Отмена</button>
+    </div>
+  </div>
+</div>
+
+<script src="../economy.js"></script>
+<script>
+  window.KIZAMIA_ECONOMY_UI = { mode: 'fixed', position: 'top-right', offset: { top: 16, right: 20 } };
+</script>
+<script src="../economy-ui.js"></script>
+
+<script>
 (function () {
   'use strict';
-
-  if (!window.KizamiaEconomy) {
-    console.error('KizamiaEconomy не загружен!');
-    return;
-  }
+  if (!window.KizamiaEconomy) { console.error('KizamiaEconomy не загружен!'); return; }
   const E = window.KizamiaEconomy;
 
   const PRODUCTS = [
@@ -56,44 +220,31 @@
       <div class="card-icon">${product.icon}</div>
       <div class="card-title">${product.title}</div>
       <div class="card-desc">${product.desc}</div>
-      <div class="card-footer">
-        <div class="card-price">${product.price}</div>
-      </div>
+      <div class="card-footer"><div class="card-price">${product.price}</div></div>
       ${buttonHtml}
       <div class="card-controls" id="controls-${product.id}" style="display:none;"></div>
     `;
 
     const btn = div.querySelector('.btn.buy');
-    if (btn) {
-      btn.addEventListener('click', () => buyProduct(product));
-    }
+    if (btn) btn.addEventListener('click', () => buyProduct(product));
 
     if (isOwned) {
       const controls = div.querySelector('.card-controls');
       controls.style.display = 'block';
       renderControls(product.id, controls);
     }
-
     return div;
   }
 
   function buyProduct(product) {
     const res = E.spendCoins(product.price, product.id);
-    if (!res.ok) {
-      alert('Недостаточно монет!');
-      return;
-    }
+    if (!res.ok) { alert('Недостаточно монет!'); return; }
     E.unlockItem(product.id);
     
-    if (product.id === 'name') {
-      openNameModal();
-    } else if (product.id === 'custom_cursor') {
-      openCursorModal();
-    } else if (product.id === 'booster_x2') {
-      activateBooster();
-    } else if (product.id === 'gold_theme') {
-      E.setGoldTheme(true);
-    }
+    if (product.id === 'name') openNameModal();
+    else if (product.id === 'custom_cursor') openCursorModal();
+    else if (product.id === 'booster_x2') activateBooster();
+    else if (product.id === 'gold_theme') E.setGoldTheme(true);
   }
 
   function renderControls(id, container) {
@@ -104,8 +255,7 @@
       container.innerHTML = `
         <label>Ваше имя</label>
         <input type="text" id="input-name" value="${currentName}" placeholder="Введите имя..." maxlength="20">
-        <button class="btn small-btn" id="btn-save-name">Сохранить</button>
-      `;
+        <button class="btn small-btn" id="btn-save-name">Сохранить</button>`;
       container.querySelector('#btn-save-name').onclick = () => {
         const val = container.querySelector('#input-name').value.trim();
         if (val) { E.setUserName(val); alert('Имя сохранено!'); }
@@ -121,25 +271,17 @@
           <option value="dot_frame" ${active === 'dot_frame' ? 'selected' : ''}>Точка в рамке</option>
           <option value="rgb_flow" ${active === 'rgb_flow' ? 'selected' : ''}>РГБ переливание</option>
           <option value="finger" ${active === 'finger' ? 'selected' : ''}>Палец</option>
-        </select>
-      `;
-      container.querySelector('#select-cursor').onchange = (e) => {
-        E.setActiveCursor(e.target.value);
-      };
+        </select>`;
+      container.querySelector('#select-cursor').onchange = (e) => E.setActiveCursor(e.target.value);
     }
 
     if (id === 'custom_cursor') {
       const hasCustom = !!E.getCustomCursor();
       container.innerHTML = `
         <button class="btn small-btn" id="btn-upload-cursor">${hasCustom ? 'Заменить PNG' : 'Загрузить PNG'}</button>
-        ${hasCustom ? '<button class="btn small-btn secondary" id="btn-use-custom">Использовать</button>' : ''}
-      `;
+        ${hasCustom ? '<button class="btn small-btn secondary" id="btn-use-custom">Использовать</button>' : ''}`;
       container.querySelector('#btn-upload-cursor').onclick = openCursorModal;
-      if (hasCustom) {
-        container.querySelector('#btn-use-custom').onclick = () => {
-          E.setActiveCursor('custom');
-        };
-      }
+      if (hasCustom) container.querySelector('#btn-use-custom').onclick = () => E.setActiveCursor('custom');
     }
 
     if (id === 'booster_x2') {
@@ -161,11 +303,9 @@
       container.innerHTML = `
         <button class="btn small-btn ${active ? 'secondary' : ''}" id="btn-toggle-gold">
           ${active ? 'Деактивировать' : 'Активировать'}
-        </button>
-      `;
+        </button>`;
       container.querySelector('#btn-toggle-gold').onclick = () => {
-        const newState = !E.isGoldTheme();
-        E.setGoldTheme(newState);
+        E.setGoldTheme(!E.isGoldTheme());
         renderAll();
       };
     }
@@ -174,10 +314,7 @@
   function activateBooster() {
     const state = E.getState();
     const b = state.boosters.x2_7days;
-    if (b.active && b.expires > Date.now()) {
-      alert('Бустер уже активен!');
-      return;
-    }
+    if (b.active && b.expires > Date.now()) { alert('Бустер уже активен!'); return; }
     const expires = Date.now() + 7 * 24 * 60 * 60 * 1000;
     const raw = JSON.parse(localStorage.getItem('kizamia_economy_v1'));
     raw.boosters.x2_7days = { active: true, expires: expires };
@@ -191,11 +328,7 @@
     document.getElementById('name-cancel').onclick = () => nameModal.classList.remove('show');
     document.getElementById('name-save').onclick = () => {
       const val = document.getElementById('name-input').value.trim();
-      if (val) {
-        E.setUserName(val);
-        nameModal.classList.remove('show');
-        renderAll();
-      }
+      if (val) { E.setUserName(val); nameModal.classList.remove('show'); renderAll(); }
     };
 
     const cursorModal = document.getElementById('cursor-modal');
@@ -203,26 +336,18 @@
     document.getElementById('cursor-file').onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      
-      if (file.size > 500 * 1024) {
-        alert('Файл слишком большой (макс. 500 КБ)');
-        return;
-      }
-
+      if (file.size > 500 * 1024) { alert('Файл слишком большой (макс. 500 КБ)'); return; }
       const reader = new FileReader();
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          canvas.width = 64;
-          canvas.height = 64;
+          canvas.width = 64; canvas.height = 64;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, 64, 64);
           const b64 = canvas.toDataURL('image/png');
-          
           E.setCustomCursor(b64);
           E.setActiveCursor('custom');
-          
           cursorModal.classList.remove('show');
           renderAll();
           alert('Курсор загружен и применён!');
@@ -257,9 +382,7 @@
       setTimeout(() => URL.revokeObjectURL(url), 3000);
     };
 
-    document.getElementById('btn-import').onclick = () => {
-      document.getElementById('import-file').click();
-    };
+    document.getElementById('btn-import').onclick = () => document.getElementById('import-file').click();
 
     document.getElementById('import-file').onchange = (e) => {
       const file = e.target.files[0];
@@ -269,15 +392,9 @@
         try {
           const json = JSON.parse(ev.target.result);
           const res = E.importData(json);
-          if (res.ok) {
-            alert('Данные успешно импортированы!');
-            renderAll();
-          } else {
-            alert('Ошибка импорта: ' + res.reason);
-          }
-        } catch (err) {
-          alert('Неверный формат файла');
-        }
+          if (res.ok) { alert('Данные успешно импортированы!'); renderAll(); }
+          else { alert('Ошибка импорта: ' + res.reason); }
+        } catch (err) { alert('Неверный формат файла'); }
       };
       reader.readAsText(file);
       e.target.value = '';
@@ -286,3 +403,6 @@
 
   init();
 })();
+</script>
+</body>
+</html>
