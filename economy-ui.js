@@ -1,4 +1,4 @@
-/* kizamia-economy/economy-ui.js — v11 */
+/* kizamia-economy/economy-ui.js — v13 */
 (function (global) {
   'use strict';
 
@@ -83,7 +83,9 @@
   var _running = false;      // идёт ли анимация (для visibilitychange)
   var _rgbStyleEl = null;    // <style>, в который пишем курсоры каждый тик
 
-  var RGB_SIZE = 24;         // размер курсора в пикселях
+  var RGB_SIZE = 32;         // размер курсора в пикселях
+  var RGB_LOGICAL = 24;      // логическая система координат, в которой рисуем
+  var RGB_SCALE = RGB_SIZE / RGB_LOGICAL; // масштаб canvas → логика
   var RGB_TICK_MS = 60;      // период перерисовки
   var RGB_HUE_STEP = 5;      // сдвиг оттенка/угла за тик (полный круг ≈ 4,3 с)
   var RGB_FRAMES = 72;       // кадров на полный цикл
@@ -100,7 +102,7 @@
   }
 
   // Форма «капли-указателя»: левый верхний угол почти острый (2,5 px),
-  // остальные три мягко скруглены
+  // остальные три мягко скруглены. Рисуется в логической системе 24×24
   function buildPointerPath(c) {
     var x0 = 3, y0 = 3;
     var x1 = 21, y1 = 21;
@@ -126,7 +128,11 @@
     var c = _rgbCtx;
     c.clearRect(0, 0, RGB_SIZE, RGB_SIZE);
 
-    var grad = c.createLinearGradient(0, 0, RGB_SIZE, RGB_SIZE);
+    // Рисуем в логических координатах 24×24, canvas сам масштабирует до 32×32
+    c.save();
+    c.scale(RGB_SCALE, RGB_SCALE);
+
+    var grad = c.createLinearGradient(0, 0, RGB_LOGICAL, RGB_LOGICAL);
     grad.addColorStop(0,   'hsl(' + hue + ', 95%, 68%)');
     grad.addColorStop(0.5, 'hsl(' + hue + ', 90%, 55%)');
     grad.addColorStop(1,   'hsl(' + hue + ', 85%, 42%)');
@@ -143,6 +149,8 @@
     c.arc(8, 8, 2.4, 0, Math.PI * 2);
     c.fillStyle = 'rgba(255, 255, 255, 0.6)';
     c.fill();
+
+    c.restore();
   }
 
   // Кадр RGB-спирали (парный курсор): закрученная линия, вращающаяся
@@ -150,6 +158,9 @@
   function drawSpiralFrame(hue) {
     var c = _rgbCtx;
     c.clearRect(0, 0, RGB_SIZE, RGB_SIZE);
+
+    c.save();
+    c.scale(RGB_SCALE, RGB_SCALE);
 
     var cx = 12, cy = 12;
     var rot = hue * Math.PI / 180;
@@ -199,6 +210,8 @@
     c.arc(cx, cy, 1.6, 0, Math.PI * 2);
     c.fillStyle = 'rgba(255, 255, 255, 0.9)';
     c.fill();
+
+    c.restore();
   }
 
   // Возвращает data URL кадра из кэша; если кадра ещё нет — рисует и кэширует
@@ -215,18 +228,19 @@
     _rgbHue = (_rgbHue + RGB_HUE_STEP) % 360;
     var i = _rgbHue / RGB_HUE_STEP;
 
+    // Горячая точка 3,3 в логических координатах → 4,4 на canvas 32×32
     document.body.style.cursor =
-      'url("' + frameUrl(i, _arrowFrames, drawArrowFrame) + '") 3 3, auto';
+      'url("' + frameUrl(i, _arrowFrames, drawArrowFrame) + '") 4 4, auto';
 
     // Парная спираль — на всех интерактивных элементах
     if (_rgbStyleEl) {
       _rgbStyleEl.textContent =
         CLICKABLE + ', ' + CLICKABLE + ' { cursor: url("' +
         frameUrl(i, _spiralFrames, drawSpiralFrame) +
-        '") 12 12, pointer !important; }\n' +
+        '") 16 16, pointer !important; }\n' +
         CLICKABLE + ' * { cursor: url("' +
         frameUrl(i, _spiralFrames, drawSpiralFrame) +
-        '") 12 12, pointer !important; }';
+        '") 16 16, pointer !important; }';
     }
   }
 
@@ -260,7 +274,7 @@
     }
   }
 
-  // === Статичные курсоры (inline SVG в CSS — как в рабочей версии v7) ===
+  // === Статичные курсоры (inline SVG в CSS) ===
   // Важно: внутри SVG знак # пишется как %23, кавычки — только одинарные.
 
   // «Точка в рамке» — оригинал
@@ -271,25 +285,32 @@
   var DOT_POINTER =
     "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><rect x='2' y='2' width='20' height='20' rx='4' fill='%23ff1744' stroke='%23b71c1c' stroke-width='1'/><circle cx='12' cy='12' r='3.5' fill='%23ffffff'/></svg>";
 
-  // Стрелка liquid glass: классическая форма, красно-розовый градиент
-  // с прозрачностью, светлая кромка и блик. withRing — вариант с кольцом
-  // для парного («кликабельного») курсора
-  function glassArrowSvg(withRing) {
-    var path = 'M5 3 L5 21 L9.5 17 L12.3 22.5 L15.3 21 L12.5 15.6 L18.8 15.2 Z';
-    var ring = withRing
-      ? "<circle cx='12' cy='13' r='10.5' fill='none' stroke='rgba(255,255,255,0.65)' stroke-width='1.6'/>"
-      : '';
+  // Путь классической стрелки (общий для обоих вариантов)
+  var ARROW_PATH = 'M5 3 L5 21 L9.5 17 L12.3 22.5 L15.3 21 L12.5 15.6 L18.8 15.2 Z';
+
+  // Оригинал: стрелка liquid glass — классическая форма, красно-розовый
+  // градиент с прозрачностью, светлая кромка и блик.
+  // Рисуем в viewBox 24×28, а отображаем в 32×36 — SVG масштабируется сам
+  function glassArrowSvg() {
     return "data:image/svg+xml;utf8," +
-      "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='28' viewBox='0 0 24 28'>" +
-      "<defs><linearGradient id='keGlass" + (withRing ? '2' : '') + "' x1='0' y1='0' x2='1' y2='1'>" +
+      "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='36' viewBox='0 0 24 28'>" +
+      "<defs><linearGradient id='keGlass' x1='0' y1='0' x2='1' y2='1'>" +
       "<stop offset='0' stop-color='%23ff9ec1'/>" +
       "<stop offset='0.5' stop-color='%23ff4d88'/>" +
       "<stop offset='1' stop-color='%23d61f5c'/>" +
       "</linearGradient></defs>" +
-      ring +
-      "<path d='" + path + "' fill='url(%23keGlass" + (withRing ? '2' : '') + ")' fill-opacity='" + (withRing ? '0.95' : '0.82') + "' stroke='url(%23keGlass" + (withRing ? '2' : '') + ")' stroke-width='2.4' stroke-linejoin='round'/>" +
-      "<path d='" + path + "' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='0.9' stroke-linejoin='round'/>" +
+      "<path d='" + ARROW_PATH + "' fill='url(%23keGlass)' fill-opacity='0.82' stroke='url(%23keGlass)' stroke-width='2.4' stroke-linejoin='round'/>" +
+      "<path d='" + ARROW_PATH + "' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='0.9' stroke-linejoin='round'/>" +
       "<circle cx='7.2' cy='7.2' r='1.7' fill='rgba(255,255,255,0.55)'/>" +
+      '</svg>';
+  }
+
+  // Парный курсор: та же форма, но плоская (2D), непрозрачная и полностью
+  // залитая зелёным
+  function greenArrowSvg() {
+    return "data:image/svg+xml;utf8," +
+      "<svg xmlns='http://www.w3.org/2000/svg' width='32' height='36' viewBox='0 0 24 28'>" +
+      "<path d='" + ARROW_PATH + "' fill='%2300c853' stroke='%230b5e1e' stroke-width='1.6' stroke-linejoin='round'/>" +
       '</svg>';
   }
 
@@ -301,9 +322,10 @@
       ptr = DOT_POINTER;
       hot = '12 12';
     } else if (type === 'finger') {
-      def = glassArrowSvg(false);
-      ptr = glassArrowSvg(true);
-      hot = '5 3'; // остриё стрелки
+      def = glassArrowSvg();
+      ptr = greenArrowSvg();
+      // Остриё (5,3) в viewBox 24×28 → (7,4) в отображении 32×36
+      hot = '7 4';
     } else {
       return '';
     }
