@@ -1,7 +1,4 @@
-/* kizamia-economy/gold-theme.css — v1
- * Золотая тема "Я тут Босс!".
- * Применяется, когда KizamiaEconomy.isGoldTheme() === true.
- */
+/* kizamia-economy/gold-theme.css — v1 */
 
 :root {
   --gold-bg: linear-gradient(135deg, #fffbea 0%, #fff4c2 100%);
