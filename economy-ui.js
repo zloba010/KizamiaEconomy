@@ -1,4 +1,4 @@
-/* kizamia-economy/economy-ui.js — v7 */
+/* kizamia-economy/economy-ui.js — v8 */
 (function (global) {
   'use strict';
 
@@ -69,63 +69,116 @@
   }
 
   // === Курсоры ===
-  var _rgbTimer = null;
-  var _rgbCanvas = null;
-  var _rgbCtx = null;
-  var _rgbHue = 0;
 
+  // --- Состояние RGB-курсора ---
+  var _rgbTimer = null;    // id setInterval — по нему анимацию можно остановить
+  var _rgbCanvas = null;   // невидимый canvas, на котором рисуется курсор
+  var _rgbCtx = null;      // 2D-контекст этого canvas
+  var _rgbHue = 0;         // текущий оттенок (0–360), меняется каждый тик
+  var _running = false;    // идёт ли анимация сейчас (для visibilitychange)
+
+  var RGB_SIZE = 24;       // размер курсора в пикселях
+  var RGB_TICK_MS = 60;    // период перерисовки (кадр каждые 60 мс)
+  var RGB_HUE_STEP = 5;    // сдвиг оттенка за тик (полный круг ≈ 4,8 с)
+
+  // Останавливает анимацию RGB-курсора
   function stopRgbAnimation() {
+    _running = false;
     if (_rgbTimer) {
       clearInterval(_rgbTimer);
       _rgbTimer = null;
     }
   }
 
+  // Рисует форму «капли-указателя»: прямоугольник со скруглёнными углами,
+  // где левый верхний угол почти острый (крошечный радиус), а остальные — мягкие.
+  function buildPointerPath(c) {
+    var x0 = 3, y0 = 3;       // левый верхний угол (совпадает с точкой курсора)
+    var x1 = 21, y1 = 21;     // правый нижний угол
+    var rSharp = 2.5;         // радиус «острого» угла — едва сглажен
+    var rRound = 9;           // радиус остальных трёх углов
+
+    c.beginPath();
+    c.moveTo(x0 + rSharp, y0);                        // старт после острого угла
+    c.lineTo(x1 - rRound, y0);                        // верхняя грань
+    c.quadraticCurveTo(x1, y0, x1, y0 + rRound);      // правый верхний угол (мягкий)
+    c.lineTo(x1, y1 - rRound);                        // правая грань
+    c.quadraticCurveTo(x1, y1, x1 - rRound, y1);      // правый нижний угол
+    c.lineTo(x0 + rRound, y1);                        // нижняя грань
+    c.quadraticCurveTo(x0, y1, x0, y1 - rRound);      // левый нижний угол
+    c.lineTo(x0, y0 + rSharp);                        // левая грань до острого угла
+    c.quadraticCurveTo(x0, y0, x0 + rSharp, y0);      // сам острый угол (едва сглажен)
+    c.closePath();
+  }
+
+  // Рендер одного кадра RGB-курсора:
+  // весь курсор залит одним оттенком, который плавно проходит всю радугу
+  function drawRgbFrame() {
+    var c = _rgbCtx;
+    if (!c) return;
+
+    // 1) Сдвигаем оттенок: красный → жёлтый → зелёный → … → красный
+    _rgbHue = (_rgbHue + RGB_HUE_STEP) % 360;
+    var hue = _rgbHue;
+
+    c.clearRect(0, 0, RGB_SIZE, RGB_SIZE);
+
+    // 2) Заливка лёгким градиентом светлее/темнее одного и того же оттенка —
+    //    даёт объём, но не «крутится»
+    var grad = c.createLinearGradient(0, 0, RGB_SIZE, RGB_SIZE);
+    grad.addColorStop(0,   'hsl(' + hue + ', 95%, 68%)'); // светлее сверху-слева
+    grad.addColorStop(0.5, 'hsl(' + hue + ', 90%, 55%)'); // основной цвет
+    grad.addColorStop(1,   'hsl(' + hue + ', 85%, 42%)'); // темнее снизу-справа
+
+    buildPointerPath(c);
+    c.fillStyle = grad;
+    c.fill();
+
+    // 3) Тонкая тёмная обводка — отделяет курсор от любого фона
+    c.lineWidth = 1.2;
+    c.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+    c.stroke();
+
+    // 4) Маленький белый блик у острого угла — эффект «стеклянной капли»
+    c.beginPath();
+    c.arc(8, 8, 2.4, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255, 255, 255, 0.6)';
+    c.fill();
+
+    // 5) Кадр → PNG → курсор. Точка (3,3) — «остриё», поэтому наведение
+    //    ощущается ровно по острому углу, как у обычного указателя
+    try {
+      var url = _rgbCanvas.toDataURL('image/png');
+      document.body.style.cursor = 'url("' + url + '") 3 3, auto';
+    } catch (e) {}
+  }
+
+  // Запускает (или перезапускает) анимацию RGB-курсора
   function startRgbAnimation() {
     stopRgbAnimation();
+    _running = true;
+
+    // Canvas создаём один раз и переиспользуем между запусками
     if (!_rgbCanvas) {
       _rgbCanvas = document.createElement('canvas');
-      _rgbCanvas.width = 24;
-      _rgbCanvas.height = 24;
+      _rgbCanvas.width = RGB_SIZE;
+      _rgbCanvas.height = RGB_SIZE;
       _rgbCtx = _rgbCanvas.getContext('2d');
     }
-    _rgbHue = 0;
-    _rgbTimer = setInterval(function () {
-      _rgbHue = (_rgbHue + 8) % 360;
-      var c = _rgbCtx;
-      c.clearRect(0, 0, 24, 24);
 
-      // Внешний круг с радужным градиентом
-      var grad;
-      if (c.createConicGradient) {
-        grad = c.createConicGradient(_rgbHue * Math.PI / 180, 12, 12);
-        grad.addColorStop(0,    'hsl(' + _rgbHue + ', 100%, 55%)');
-        grad.addColorStop(0.25, 'hsl(' + ((_rgbHue + 90) % 360) + ', 100%, 55%)');
-        grad.addColorStop(0.5,  'hsl(' + ((_rgbHue + 180) % 360) + ', 100%, 55%)');
-        grad.addColorStop(0.75, 'hsl(' + ((_rgbHue + 270) % 360) + ', 100%, 55%)');
-        grad.addColorStop(1,    'hsl(' + _rgbHue + ', 100%, 55%)');
-      } else {
-        grad = c.createLinearGradient(0, 0, 24, 24);
-        grad.addColorStop(0, 'hsl(' + _rgbHue + ', 100%, 55%)');
-        grad.addColorStop(1, 'hsl(' + ((_rgbHue + 180) % 360) + ', 100%, 55%)');
-      }
-      c.beginPath();
-      c.arc(12, 12, 10, 0, Math.PI * 2);
-      c.fillStyle = grad;
-      c.fill();
+    // Сразу рисуем первый кадр — чтобы курсор не мигал системным до первого тика
+    drawRgbFrame();
 
-      // Белый блик
-      c.beginPath();
-      c.arc(9, 9, 3, 0, Math.PI * 2);
-      c.fillStyle = 'rgba(255,255,255,0.7)';
-      c.fill();
+    _rgbTimer = setInterval(drawRgbFrame, RGB_TICK_MS);
+  }
 
-      // Применяем к body
-      try {
-        var url = _rgbCanvas.toDataURL('image/png');
-        document.body.style.cursor = 'url("' + url + '") 12 12, auto';
-      } catch (e) {}
-    }, 80);
+  // Пока вкладка неактивна — тормозим анимацию, при возврате возобновляем
+  function handleVisibility() {
+    if (document.hidden) {
+      stopRgbAnimation();
+    } else if (_running) {
+      startRgbAnimation();
+    }
   }
 
   function applyActiveCursor() {
@@ -140,7 +193,10 @@
     var old = document.querySelectorAll('.ke-cursor-style');
     for (var i = 0; i < old.length; i++) old[i].remove();
 
-    if (type === 'default') return;
+    if (type === 'default') {
+      _running = false;
+      return;
+    }
 
     if (type === 'custom') {
       var b64 = null;
@@ -290,6 +346,9 @@
   } else {
     mount();
   }
+
+  // Пауза RGB-анимации, когда вкладка неактивна
+  document.addEventListener('visibilitychange', handleVisibility);
 
   global.KizamiaEconomyUI = {
     mount: mount,
