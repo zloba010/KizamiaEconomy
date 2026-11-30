@@ -1,4 +1,4 @@
-/* kizamia-economy/economy-ui.js — v8 */
+/* kizamia-economy/economy-ui.js — v9 */
 (function (global) {
   'use strict';
 
@@ -68,20 +68,31 @@
     }
   }
 
-  // === Курсоры ===
+  // === Курсоры (оригинал + парный «кликабельный» вариант) ===
 
-  // --- Состояние RGB-курсора ---
-  var _rgbTimer = null;    // id setInterval — по нему анимацию можно остановить
-  var _rgbCanvas = null;   // невидимый canvas, на котором рисуется курсор
-  var _rgbCtx = null;      // 2D-контекст этого canvas
-  var _rgbHue = 0;         // текущий оттенок (0–360), меняется каждый тик
-  var _running = false;    // идёт ли анимация сейчас (для visibilitychange)
+  // Селектор элементов, с которыми можно взаимодействовать.
+  // На них подставляется парный курсор; свои кликабельные элементы
+  // можно помечать классом .ke-clickable
+  var CLICKABLE = 'a, button, input, select, textarea, label, summary, ' +
+    '[role="button"], [role="link"], [role="tab"], [role="menuitem"], [onclick], .ke-clickable';
 
-  var RGB_SIZE = 24;       // размер курсора в пикселях
-  var RGB_TICK_MS = 60;    // период перерисовки (кадр каждые 60 мс)
-  var RGB_HUE_STEP = 5;    // сдвиг оттенка за тик (полный круг ≈ 4,8 с)
+  // --- Состояние RGB-анимации ---
+  var _rgbTimer = null;      // id setInterval
+  var _rgbCanvas = null;     // невидимый canvas для отрисовки кадров
+  var _rgbCtx = null;        // 2D-контекст canvas
+  var _rgbHue = 0;           // текущий оттенок (0–360)
+  var _running = false;      // идёт ли анимация (для visibilitychange)
+  var _rgbStyleEl = null;    // <style>, в который пишем курсоры каждый тик
 
-  // Останавливает анимацию RGB-курсора
+  var RGB_SIZE = 24;         // размер курсора в пикселях
+  var RGB_TICK_MS = 60;      // период перерисовки
+  var RGB_HUE_STEP = 5;      // сдвиг оттенка/угла за тик (полный круг ≈ 4,3 с)
+  var RGB_FRAMES = 72;       // количество кадров полного цикла (5° на кадр)
+
+  // Кэши готовых кадров: каждый кадр рисуется один раз, дальше переиспользуется
+  var _arrowFrames = new Array(RGB_FRAMES);
+  var _spiralFrames = new Array(RGB_FRAMES);
+
   function stopRgbAnimation() {
     _running = false;
     if (_rgbTimer) {
@@ -90,95 +101,223 @@
     }
   }
 
-  // Рисует форму «капли-указателя»: прямоугольник со скруглёнными углами,
-  // где левый верхний угол почти острый (крошечный радиус), а остальные — мягкие.
+  // Форма «капли-указателя»: левый верхний угол почти острый (2,5 px),
+  // остальные три мягко скруглены
   function buildPointerPath(c) {
-    var x0 = 3, y0 = 3;       // левый верхний угол (совпадает с точкой курсора)
-    var x1 = 21, y1 = 21;     // правый нижний угол
-    var rSharp = 2.5;         // радиус «острого» угла — едва сглажен
-    var rRound = 9;           // радиус остальных трёх углов
+    var x0 = 3, y0 = 3;
+    var x1 = 21, y1 = 21;
+    var rSharp = 2.5;
+    var rRound = 9;
 
     c.beginPath();
-    c.moveTo(x0 + rSharp, y0);                        // старт после острого угла
-    c.lineTo(x1 - rRound, y0);                        // верхняя грань
-    c.quadraticCurveTo(x1, y0, x1, y0 + rRound);      // правый верхний угол (мягкий)
-    c.lineTo(x1, y1 - rRound);                        // правая грань
-    c.quadraticCurveTo(x1, y1, x1 - rRound, y1);      // правый нижний угол
-    c.lineTo(x0 + rRound, y1);                        // нижняя грань
-    c.quadraticCurveTo(x0, y1, x0, y1 - rRound);      // левый нижний угол
-    c.lineTo(x0, y0 + rSharp);                        // левая грань до острого угла
-    c.quadraticCurveTo(x0, y0, x0 + rSharp, y0);      // сам острый угол (едва сглажен)
+    c.moveTo(x0 + rSharp, y0);
+    c.lineTo(x1 - rRound, y0);
+    c.quadraticCurveTo(x1, y0, x1, y0 + rRound);
+    c.lineTo(x1, y1 - rRound);
+    c.quadraticCurveTo(x1, y1, x1 - rRound, y1);
+    c.lineTo(x0 + rRound, y1);
+    c.quadraticCurveTo(x0, y1, x0, y1 - rRound);
+    c.lineTo(x0, y0 + rSharp);
+    c.quadraticCurveTo(x0, y0, x0 + rSharp, y0);
     c.closePath();
   }
 
-  // Рендер одного кадра RGB-курсора:
-  // весь курсор залит одним оттенком, который плавно проходит всю радугу
-  function drawRgbFrame() {
+  // Кадр RGB-стрелки: весь курсор залит одним оттенком, который плавно
+  // проходит всю радугу; лёгкий светотеневой переход даёт объём
+  function drawArrowFrame(hue) {
     var c = _rgbCtx;
-    if (!c) return;
-
-    // 1) Сдвигаем оттенок: красный → жёлтый → зелёный → … → красный
-    _rgbHue = (_rgbHue + RGB_HUE_STEP) % 360;
-    var hue = _rgbHue;
-
     c.clearRect(0, 0, RGB_SIZE, RGB_SIZE);
 
-    // 2) Заливка лёгким градиентом светлее/темнее одного и того же оттенка —
-    //    даёт объём, но не «крутится»
     var grad = c.createLinearGradient(0, 0, RGB_SIZE, RGB_SIZE);
-    grad.addColorStop(0,   'hsl(' + hue + ', 95%, 68%)'); // светлее сверху-слева
-    grad.addColorStop(0.5, 'hsl(' + hue + ', 90%, 55%)'); // основной цвет
-    grad.addColorStop(1,   'hsl(' + hue + ', 85%, 42%)'); // темнее снизу-справа
+    grad.addColorStop(0,   'hsl(' + hue + ', 95%, 68%)');
+    grad.addColorStop(0.5, 'hsl(' + hue + ', 90%, 55%)');
+    grad.addColorStop(1,   'hsl(' + hue + ', 85%, 42%)');
 
     buildPointerPath(c);
     c.fillStyle = grad;
     c.fill();
 
-    // 3) Тонкая тёмная обводка — отделяет курсор от любого фона
     c.lineWidth = 1.2;
     c.strokeStyle = 'rgba(0, 0, 0, 0.35)';
     c.stroke();
 
-    // 4) Маленький белый блик у острого угла — эффект «стеклянной капли»
     c.beginPath();
     c.arc(8, 8, 2.4, 0, Math.PI * 2);
     c.fillStyle = 'rgba(255, 255, 255, 0.6)';
     c.fill();
-
-    // 5) Кадр → PNG → курсор. Точка (3,3) — «остриё», поэтому наведение
-    //    ощущается ровно по острому углу, как у обычного указателя
-    try {
-      var url = _rgbCanvas.toDataURL('image/png');
-      document.body.style.cursor = 'url("' + url + '") 3 3, auto';
-    } catch (e) {}
   }
 
-  // Запускает (или перезапускает) анимацию RGB-курсора
+  // Кадр RGB-спирали (парный курсор): закрученная линия, вращающаяся
+  // «на манер гипноза», — цвет спирали проходит всю радугу
+  function drawSpiralFrame(hue) {
+    var c = _rgbCtx;
+    c.clearRect(0, 0, RGB_SIZE, RGB_SIZE);
+
+    var cx = 12, cy = 12;
+    var rot = hue * Math.PI / 180;   // угол поворота спирали в этом кадре
+    var turns = 3;                    // три витка
+    var tMax = turns * Math.PI * 2;
+
+    // Мягкое стеклянное «дно», чтобы спираль читалась на любом фоне
+    c.beginPath();
+    c.arc(cx, cy, 10.5, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255, 255, 255, 0.12)';
+    c.fill();
+
+    // Тёмная подложка-эхо спирали — даёт глубину
+    c.beginPath();
+    for (var t1 = 0; t1 <= tMax; t1 += 0.12) {
+      var r1 = 1 + (t1 / tMax) * 8.5;
+      var x1 = cx + r1 * Math.cos(t1 + rot + 0.35);
+      var y1 = cy + r1 * Math.sin(t1 + rot + 0.35);
+      if (t1 === 0) c.moveTo(x1, y1); else c.lineTo(x1, y1);
+    }
+    c.lineWidth = 3;
+    c.lineCap = 'round';
+    c.strokeStyle = 'hsla(' + ((hue + 40) % 360) + ', 100%, 45%, 0.35)';
+    c.stroke();
+
+    // Основная спираль
+    c.beginPath();
+    for (var t2 = 0; t2 <= tMax; t2 += 0.12) {
+      var r2 = 1 + (t2 / tMax) * 8.5;
+      var x2 = cx + r2 * Math.cos(t2 + rot);
+      var y2 = cy + r2 * Math.sin(t2 + rot);
+      if (t2 === 0) c.moveTo(x2, y2); else c.lineTo(x2, y2);
+    }
+    c.lineWidth = 2.2;
+    c.strokeStyle = 'hsl(' + hue + ', 100%, 60%)';
+    c.stroke();
+
+    // Тонкое светлое кольцо сверху — эффект стекла
+    c.beginPath();
+    c.arc(cx, cy, 10.5, 0, Math.PI * 2);
+    c.lineWidth = 1;
+    c.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    c.stroke();
+
+    // Белая точка в центре — «остриё» наведения
+    c.beginPath();
+    c.arc(cx, cy, 1.6, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    c.fill();
+  }
+
+  // Возвращает data URL кадра из кэша; если кадра ещё нет — рисует и кэширует
+  function frameUrl(i, cache, drawFn) {
+    if (!cache[i]) {
+      drawFn(i * (360 / RGB_FRAMES));
+      cache[i] = _rgbCanvas.toDataURL('image/png');
+    }
+    return cache[i];
+  }
+
+  // Тик анимации: подставляем текущие кадры стрелки и спирали
+  function rgbTick() {
+    _rgbHue = (_rgbHue + RGB_HUE_STEP) % 360;
+    var i = _rgbHue / RGB_HUE_STEP;
+
+    document.body.style.cursor =
+      'url("' + frameUrl(i, _arrowFrames, drawArrowFrame) + '") 3 3, auto';
+
+    // Парная спираль — на всех интерактивных элементах
+    if (_rgbStyleEl) {
+      _rgbStyleEl.textContent =
+        CLICKABLE + ', ' + CLICKABLE + ' { cursor: url("' +
+        frameUrl(i, _spiralFrames, drawSpiralFrame) +
+        '") 12 12, pointer !important; }\n' +
+        CLICKABLE + ' * { cursor: url("' +
+        frameUrl(i, _spiralFrames, drawSpiralFrame) +
+        '") 12 12, pointer !important; }';
+    }
+  }
+
   function startRgbAnimation() {
     stopRgbAnimation();
     _running = true;
 
-    // Canvas создаём один раз и переиспользуем между запусками
     if (!_rgbCanvas) {
       _rgbCanvas = document.createElement('canvas');
       _rgbCanvas.width = RGB_SIZE;
       _rgbCanvas.height = RGB_SIZE;
       _rgbCtx = _rgbCanvas.getContext('2d');
     }
+    if (!_rgbStyleEl) {
+      _rgbStyleEl = document.createElement('style');
+      _rgbStyleEl.className = 'ke-cursor-style';
+      document.head.appendChild(_rgbStyleEl);
+    }
 
-    // Сразу рисуем первый кадр — чтобы курсор не мигал системным до первого тика
-    drawRgbFrame();
-
-    _rgbTimer = setInterval(drawRgbFrame, RGB_TICK_MS);
+    _rgbHue = 0;
+    rgbTick(); // первый кадр сразу, без мигания системным курсором
+    _rgbTimer = setInterval(rgbTick, RGB_TICK_MS);
   }
 
-  // Пока вкладка неактивна — тормозим анимацию, при возврате возобновляем
+  // Пауза анимации на неактивной вкладке
   function handleVisibility() {
     if (document.hidden) {
       stopRgbAnimation();
     } else if (_running) {
       startRgbAnimation();
     }
+  }
+
+  // SVG → data URL (encodeURIComponent надёжно экранирует все спецсимволы)
+  function svgUrl(svg) {
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+
+  // «Точка в рамке» — оригинал (без изменений)
+  var DOT_DEFAULT =
+    "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'>" +
+    "<rect x='2' y='2' width='20' height='20' rx='4' fill='none' stroke='%23ff1744' stroke-width='2'/>" +
+    "<circle cx='12' cy='12' r='3' fill='%23ff1744'/></svg>";
+
+  // «Точка в рамке» — парный вариант: та же рамка, но закрашенная
+  var DOT_POINTER =
+    "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'>" +
+    "<rect x='2' y='2' width='20' height='20' rx='4' fill='%23ff1744' stroke='%23b71c1c' stroke-width='1'/>" +
+    "<circle cx='12' cy='12' r='3.5' fill='%23ffffff'/></svg>";
+
+  // Стрелка в стиле liquid glass: классическая форма, чуть сглаженные углы,
+  // красно-розовый градиент с прозрачностью и стеклянной окантовкой
+  function glassArrowSvg(withRing) {
+    var path = 'M5 3 L5 21 L9.5 17 L12.3 22.5 L15.3 21 L12.5 15.6 L18.8 15.2 Z';
+    var ring = withRing
+      ? '<circle cx="12" cy="13" r="10.5" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>'
+      : '';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="28" viewBox="0 0 24 28">' +
+      '<defs><linearGradient id="keGlass" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="#ff9ec1"/>' +
+      '<stop offset="0.5" stop-color="#ff4d88"/>' +
+      '<stop offset="1" stop-color="#d61f5c"/>' +
+      '</linearGradient></defs>' +
+      ring +
+      // основная заливка + скругление силуэта за счёт обводки тем же градиентом
+      '<path d="' + path + '" fill="url(#keGlass)" fill-opacity="' + (withRing ? '0.95' : '0.82') + '" stroke="url(#keGlass)" stroke-width="2.4" stroke-linejoin="round"/>' +
+      // тонкий белый блик по контуру — «кромка стекла»
+      '<path d="' + path + '" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="0.9" stroke-linejoin="round"/>' +
+      // блик у острия
+      '<circle cx="7.2" cy="7.2" r="1.7" fill="rgba(255,255,255,0.55)"/>' +
+      '</svg>';
+  }
+
+  // Собирает CSS: обычный курсор на body и парный — на кликабельных элементах
+  function buildStaticCursorCss(type) {
+    var def, ptr, hot;
+    if (type === 'dot_frame') {
+      def = DOT_DEFAULT;
+      ptr = DOT_POINTER;
+      hot = '12 12';
+    } else if (type === 'finger') {
+      def = svgUrl(glassArrowSvg(false));
+      ptr = svgUrl(glassArrowSvg(true));
+      hot = '5 3'; // остриё стрелки
+    } else {
+      return '';
+    }
+    return 'body, body * { cursor: url("' + def + '") ' + hot + ', auto !important; }\n' +
+           CLICKABLE + ', ' + CLICKABLE + ' * { cursor: url("' + ptr + '") ' + hot + ', auto !important; }';
   }
 
   function applyActiveCursor() {
@@ -192,6 +331,7 @@
 
     var old = document.querySelectorAll('.ke-cursor-style');
     for (var i = 0; i < old.length; i++) old[i].remove();
+    _rgbStyleEl = null;
 
     if (type === 'default') {
       _running = false;
@@ -212,20 +352,14 @@
       return;
     }
 
-    // Для остальных — статичный SVG через CSS
-    var style = document.createElement('style');
-    style.className = 'ke-cursor-style';
-    var css = '';
-
-    if (type === 'dot_frame') {
-      css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'24\' viewBox=\'0 0 24 24\'><rect x=\'2\' y=\'2\' width=\'20\' height=\'20\' rx=\'4\' fill=\'none\' stroke=\'%23ff1744\' stroke-width=\'2\'/><circle cx=\'12\' cy=\'12\' r=\'3\' fill=\'%23ff1744\'/></svg>") 12 12, auto !important; }';
-    } else if (type === 'finger') {
-      // Просто палец, указывающий вверх — без кисти руки
-      css = 'body, body * { cursor: url("data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'24\' height=\'28\' viewBox=\'0 0 24 28\'><path d=\'M12 2 C14.5 2 16 3.5 16 6 L16 14 L17.5 14 C18.5 14 19 14.8 19 15.5 L19 18 C19 23 16 26 12 26 C8 26 5 23 5 18 L5 15.5 C5 14.8 5.5 14 6.5 14 L8 14 L8 6 C8 3.5 9.5 2 12 2 Z\' fill=\'%23ffd166\' stroke=\'%23333\' stroke-width=\'1.4\'/><path d=\'M9 8 L9 14 M15 8 L15 14\' stroke=\'%23cc9900\' stroke-width=\'1\' opacity=\'0.6\'/></svg>") 12 2, auto !important; }';
+    // Статичные курсоры: оригинал + парный вариант одним стилем
+    var css = buildStaticCursorCss(type);
+    if (css) {
+      var style = document.createElement('style');
+      style.className = 'ke-cursor-style';
+      style.textContent = css;
+      document.head.appendChild(style);
     }
-
-    style.textContent = css;
-    document.head.appendChild(style);
   }
 
   function applyUserPrefs() {
