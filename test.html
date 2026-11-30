@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kizamia Economy — тест</title>
+  <link rel="stylesheet" href="economy-ui.css">
+  <style>
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      max-width: 720px;
+      margin: 40px auto;
+      padding: 0 20px;
+      color: #222;
+      line-height: 1.5;
+    }
+    h1 { font-size: 24px; }
+    button {
+      margin: 4px 4px 4px 0;
+      padding: 8px 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      background: #f6f6f6;
+      cursor: pointer;
+      font: inherit;
+    }
+    button:hover { background: #ececec; }
+    pre {
+      background: #f4f4f4;
+      padding: 12px;
+      border-radius: 8px;
+      overflow: auto;
+      font-size: 13px;
+    }
+    .row { margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <h1>🪙 Kizamia Economy — тестовая страница</h1>
+  <p>Баланс в правом верхнем углу. Кнопки ниже вызывают API модуля.</p>
+
+  <div class="row">
+    <button onclick="KizamiaEconomy.addCoins(5, 'test')">+5 монет</button>
+    <button onclick="KizamiaEconomy.addCoins(50, 'test')">+50 монет</button>
+    <button onclick="KizamiaEconomy.spendCoins(10, 'test')">−10 монет</button>
+  </div>
+
+  <div class="row">
+    <button onclick="testCooldown()">Тест кулдауна (canEarn 3с)</button>
+    <button onclick="testBoost()">Тест бустера (вкл/выкл ×2)</button>
+  </div>
+
+  <div class="row">
+    <button onclick="showState()">Показать состояние</button>
+    <button onclick="resetAll()">Сбросить всё (localStorage)</button>
+  </div>
+
+  <pre id="out">—</pre>
+
+  <script src="economy.js"></script>
+  <script src="economy-ui.js"></script>
+  <script>
+    function out(obj) {
+      document.getElementById('out').textContent =
+        typeof obj === 'string' ? obj : JSON.stringify(obj, null, 2);
+    }
+    function testCooldown() {
+      var a = KizamiaEconomy.canEarn('demo', 3000);
+      var b = KizamiaEconomy.canEarn('demo', 3000);
+      out('canEarn #1: ' + a + '\ncanEarn #2 (сразу): ' + b +
+          '\n(должно быть true / false)');
+    }
+    function testBoost() {
+      var st = KizamiaEconomy.getState();
+      if (st.boosters.x2_7days.active) {
+        // выключаем
+        var raw = JSON.parse(localStorage.getItem('kizamia_economy_v1'));
+        raw.boosters.x2_7days = { active: false, expires: 0 };
+        localStorage.setItem('kizamia_economy_v1', JSON.stringify(raw));
+        location.reload();
+      } else {
+        KizamiaEconomy.addCoins(0, 'noop'); // инициализация
+        var raw = JSON.parse(localStorage.getItem('kizamia_economy_v1'));
+        raw.boosters.x2_7days = { active: true, expires: Date.now() + 60000 };
+        localStorage.setItem('kizamia_economy_v1', JSON.stringify(raw));
+        location.reload();
+      }
+    }
+    function showState() {
+      out(KizamiaEconomy.getState());
+    }
+    function resetAll() {
+      if (!confirm('Удалить все данные экономики?')) return;
+      localStorage.removeItem('kizamia_economy_v1');
+      location.reload();
+    }
+  </script>
+</body>
+</html>
