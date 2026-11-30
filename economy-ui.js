@@ -1,4 +1,4 @@
-/* kizamia-economy/economy-ui.js — v4 */
+/* kizamia-economy/economy-ui.js — v6 */
 (function (global) {
   'use strict';
 
@@ -16,7 +16,8 @@
     position: 'top-right',
     offset: { top: 16, right: 16, bottom: 16, left: 16 },
     fallback: 'fixed',
-    silent: false
+    silent: false,
+    goldAccents: true
   }, global.KIZAMIA_ECONOMY_UI || {});
 
   var el = null;
@@ -45,8 +46,9 @@
     }
   }
 
-  // === Золотая тема ===
-  function applyGoldTheme() {
+  // === Золотые акценты (не полная тема) ===
+  function applyGoldAccents() {
+    if (!CFG.goldAccents) return;
     var on = false;
     try { on = E.isGoldTheme(); } catch (e) {}
     var linkId = 'kizamia-gold-theme-css';
@@ -102,7 +104,7 @@
   }
 
   function applyUserPrefs() {
-    applyGoldTheme();
+    applyGoldAccents();
     applyActiveCursor();
   }
 
@@ -141,9 +143,9 @@
 
   function mount() {
     if (mounted) return;
-    
-    // ВАЖНО: Если режим off, мы вообще ничего не создаём.
+
     if (CFG.mode === 'off') {
+      document.body.classList.add('ke-ui-off');
       mounted = true;
       E.subscribe(applyUserPrefs);
       applyUserPrefs();
@@ -169,6 +171,7 @@
       if (!placed) {
         if (CFG.fallback === 'off') {
           el = null;
+          document.body.classList.add('ke-ui-off');
           mounted = true;
           E.subscribe(applyUserPrefs);
           applyUserPrefs();
