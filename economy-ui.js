@@ -156,7 +156,13 @@
     el.className = 'ke-balance';
     el.title = 'Открыть магазин';
     el.innerHTML =
-      '<span class="ke-coin" aria-hidden="true">🪙</span>' +
+      '<span class="ke-coin" aria-hidden="true">' +
+        '<svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18">' +
+          '<circle cx="20" cy="20" r="18" fill="#FFD700" stroke="#B8860B" stroke-width="2"/>' +
+          '<circle cx="20" cy="20" r="14" fill="none" stroke="#FFF8DC" stroke-width="1" opacity="0.6"/>' +
+          '<text x="20" y="26" font-size="16" font-weight="bold" fill="#B8860B" text-anchor="middle" font-family="Arial">₽</text>' +
+        '</svg>' +
+      '</span>' +
       '<span class="ke-num">0</span>';
     numEl = el.querySelector('.ke-num');
 
