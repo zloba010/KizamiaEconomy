@@ -1,5 +1,3 @@
-/* kizamia-economy/shop/shop.js */
-
 (function () {
   'use strict';
 
@@ -9,58 +7,29 @@
   }
   const E = window.KizamiaEconomy;
 
-  // Определения товаров
   const PRODUCTS = [
-    // Дешевые
-    {
-      id: 'name', category: 'cheap', price: 100,
-      icon: '🏷️', title: 'Обращение по имени',
-      desc: 'Заменит безликое «Доброе утро» на «Доброе утро, [Ваше имя]» на главной странице.'
-    },
-    // Средние
-    {
-      id: 'cursor_pack', category: 'mid', price: 250,
-      icon: '🖱️', title: 'Набор курсоров',
-      desc: '3 уникальных анимированных курсора на выбор: Точка в рамке, РГБ переливание, Палец.'
-    },
-    {
-      id: 'custom_cursor', category: 'mid', price: 500,
-      icon: '🖼️', title: 'Кастомный курсор',
-      desc: 'Загрузите свой PNG-курсор (до 64x64). Он применится на всех сайтах Kizamia.'
-    },
-    // Дорогие
-    {
-      id: 'booster_x2', category: 'expensive', price: 1500,
-      icon: '⚡', title: 'Бустер ×2',
-      desc: 'Удваивает все получаемые монеты на 7 дней. Время нельзя продлить, пока не истечёт.'
-    },
-    {
-      id: 'gold_theme', category: 'expensive', price: 5000,
-      icon: '👑', title: 'Золотая тема «Я тут Босс!»',
-      desc: 'Эксклюзивный золотой стиль для всех сайтов экосистемы. Меняет цвета и добавляет анимации.'
-    }
+    { id: 'name', category: 'cheap', price: 100, icon: '🏷️', title: 'Обращение по имени', desc: 'Заменит безликое «Доброе утро» на «Доброе утро, [Ваше имя]» на главной странице.' },
+    { id: 'cursor_pack', category: 'mid', price: 250, icon: '🖱️', title: 'Набор курсоров', desc: '3 уникальных анимированных курсора на выбор: Точка в рамке, РГБ переливание, Палец.' },
+    { id: 'custom_cursor', category: 'mid', price: 500, icon: '🖼️', title: 'Кастомный курсор', desc: 'Загрузите свой PNG-курсор (до 64x64). Он применится на всех сайтах Kizamia.' },
+    { id: 'booster_x2', category: 'expensive', price: 1500, icon: '⚡', title: 'Бустер ×2', desc: 'Удваивает все получаемые монеты на 7 дней. Время нельзя продлить, пока не истечёт.' },
+    { id: 'gold_theme', category: 'expensive', price: 5000, icon: '👑', title: 'Золотая тема «Я тут Босс!»', desc: 'Эксклюзивный золотой стиль для всех сайтов экосистемы. Меняет цвета и добавляет анимации.' }
   ];
 
-  // DOM-элементы
   const grids = {
     cheap: document.getElementById('grid-cheap'),
     mid: document.getElementById('grid-mid'),
     expensive: document.getElementById('grid-expensive')
   };
 
-  // === Инициализация ===
   function init() {
     renderAll();
     setupDataManagement();
     setupModals();
-    E.subscribe(renderAll); // перерисовка при изменении баланса/покупок
+    E.subscribe(renderAll);
   }
 
-  // === Отрисовка ===
   function renderAll() {
-    // Очищаем сетки
     Object.values(grids).forEach(g => g.innerHTML = '');
-
     PRODUCTS.forEach(product => {
       const card = createCard(product);
       grids[product.category].appendChild(card);
@@ -70,7 +39,6 @@
   function createCard(product) {
     const div = document.createElement('div');
     div.className = 'shop-card';
-
     const isOwned = E.hasItem(product.id);
     const coins = E.getCoins();
     const canAfford = coins >= product.price;
@@ -95,13 +63,11 @@
       <div class="card-controls" id="controls-${product.id}" style="display:none;"></div>
     `;
 
-    // Обработчик кнопки "Купить"
     const btn = div.querySelector('.btn.buy');
     if (btn) {
       btn.addEventListener('click', () => buyProduct(product));
     }
 
-    // Рендер активных элементов (если предмет уже куплен)
     if (isOwned) {
       const controls = div.querySelector('.card-controls');
       controls.style.display = 'block';
@@ -111,7 +77,6 @@
     return div;
   }
 
-  // === Логика покупки ===
   function buyProduct(product) {
     const res = E.spendCoins(product.price, product.id);
     if (!res.ok) {
@@ -120,7 +85,6 @@
     }
     E.unlockItem(product.id);
     
-    // Специфичная логика после покупки
     if (product.id === 'name') {
       openNameModal();
     } else if (product.id === 'custom_cursor') {
@@ -130,11 +94,8 @@
     } else if (product.id === 'gold_theme') {
       E.setGoldTheme(true);
     }
-
-    // Перерисовка произойдёт автоматически через E.subscribe
   }
 
-  // === Управление купленными товарами ===
   function renderControls(id, container) {
     container.innerHTML = '';
 
@@ -164,7 +125,6 @@
       `;
       container.querySelector('#select-cursor').onchange = (e) => {
         E.setActiveCursor(e.target.value);
-        applyCursorGlobal(e.target.value);
       };
     }
 
@@ -178,7 +138,6 @@
       if (hasCustom) {
         container.querySelector('#btn-use-custom').onclick = () => {
           E.setActiveCursor('custom');
-          applyCursorGlobal('custom');
         };
       }
     }
@@ -207,13 +166,11 @@
       container.querySelector('#btn-toggle-gold').onclick = () => {
         const newState = !E.isGoldTheme();
         E.setGoldTheme(newState);
-        if (newState) loadGoldTheme(); else unloadGoldTheme();
         renderAll();
       };
     }
   }
 
-  // === Специфичные действия ===
   function activateBooster() {
     const state = E.getState();
     const b = state.boosters.x2_7days;
@@ -221,54 +178,15 @@
       alert('Бустер уже активен!');
       return;
     }
-    // Устанавливаем бустер на 7 дней
     const expires = Date.now() + 7 * 24 * 60 * 60 * 1000;
     const raw = JSON.parse(localStorage.getItem('kizamia_economy_v1'));
     raw.boosters.x2_7days = { active: true, expires: expires };
     localStorage.setItem('kizamia_economy_v1', JSON.stringify(raw));
-    
-    // Уведомляем модуль об изменении (перечитываем состояние)
     E.init(); 
     alert('Бустер ×2 активирован на 7 дней!');
   }
 
-  // === Применение курсоров ===
-  function applyCursorGlobal(type) {
-    if (type === 'default') {
-      document.body.style.cursor = 'auto';
-      return;
-    }
-    if (type === 'custom') {
-      const b64 = E.getCustomCursor();
-      if (b64) document.body.style.cursor = `url(${b64}), auto`;
-      return;
-    }
-    // Готовые курсоры
-    let cursorCss = 'auto';
-    if (type === 'dot_frame') cursorCss = 'crosshair'; // Упрощенно
-    if (type === 'rgb_flow') cursorCss = 'pointer';    // Упрощенно
-    if (type === 'finger') cursorCss = 'grab';         // Упрощенно
-    document.body.style.cursor = cursorCss;
-  }
-
-  // === Золотая тема ===
-  function loadGoldTheme() {
-    if (!document.getElementById('gold-theme-css')) {
-      const link = document.createElement('link');
-      link.id = 'gold-theme-css';
-      link.rel = 'stylesheet';
-      link.href = '../gold-theme.css';
-      document.head.appendChild(link);
-    }
-  }
-  function unloadGoldTheme() {
-    const link = document.getElementById('gold-theme-css');
-    if (link) link.remove();
-  }
-
-  // === Модалки ===
   function setupModals() {
-    // Имя
     const nameModal = document.getElementById('name-modal');
     document.getElementById('name-cancel').onclick = () => nameModal.classList.remove('show');
     document.getElementById('name-save').onclick = () => {
@@ -280,7 +198,6 @@
       }
     };
 
-    // Курсор
     const cursorModal = document.getElementById('cursor-modal');
     document.getElementById('cursor-cancel').onclick = () => cursorModal.classList.remove('show');
     document.getElementById('cursor-file').onchange = (e) => {
@@ -296,7 +213,6 @@
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          // Ресайз до 64x64
           const canvas = document.createElement('canvas');
           canvas.width = 64;
           canvas.height = 64;
@@ -306,7 +222,6 @@
           
           E.setCustomCursor(b64);
           E.setActiveCursor('custom');
-          applyCursorGlobal('custom');
           
           cursorModal.classList.remove('show');
           renderAll();
@@ -330,7 +245,6 @@
     document.getElementById('cursor-modal').classList.add('show');
   }
 
-  // === Экспорт / Импорт ===
   function setupDataManagement() {
     document.getElementById('btn-export').onclick = () => {
       const data = E.exportData();
@@ -366,10 +280,9 @@
         }
       };
       reader.readAsText(file);
-      e.target.value = ''; // сброс
+      e.target.value = '';
     };
   }
 
-  // Запуск
   init();
 })();
