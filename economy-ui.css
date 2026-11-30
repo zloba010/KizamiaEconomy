@@ -1,15 +1,14 @@
-/* kizamia-economy/economy-ui.css */
+/* kizamia-economy/economy-ui.css — v2 */
+
+/* ============ Базовый вид виджета ============ */
 .ke-balance {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 99998;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 8px 14px;
   background: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 999px;
   font: 600 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -18,6 +17,7 @@
   cursor: pointer;
   user-select: none;
   transition: transform 0.15s ease;
+  z-index: 99998;
 }
 .ke-balance:hover { transform: translateY(-1px); }
 .ke-balance .ke-coin {
@@ -26,8 +26,27 @@
 }
 .ke-balance .ke-num { font-variant-numeric: tabular-nums; }
 
-/* бустер-бейдж */
-.ke-boost {
+/* ============ Fixed-режим ============ */
+.ke-balance--fixed {
+  position: fixed;
+}
+.ke-balance--fixed.ke-pos-top-right    { top: 16px; right: 16px; }
+.ke-balance--fixed.ke-pos-top-left     { top: 16px; left: 16px; }
+.ke-balance--fixed.ke-pos-bottom-right { bottom: 16px; right: 16px; }
+.ke-balance--fixed.ke-pos-bottom-left  { bottom: 16px; left: 16px; }
+
+/* ============ Inline-режим ============ */
+.ke-balance--inline {
+  position: static;
+  z-index: auto;
+  padding: 6px 12px;
+  font-size: 14px;
+  margin: 0 4px;
+}
+.ke-balance--inline .ke-coin { font-size: 16px; }
+
+/* ============ Бустер-бейдж ============ */
+.ke-balance .ke-boost {
   margin-left: 4px;
   padding: 2px 6px;
   background: linear-gradient(135deg, #ffd166, #ff9f1c);
@@ -37,7 +56,7 @@
   font-weight: 700;
 }
 
-/* тост "+5" */
+/* ============ Тост "+N" ============ */
 .ke-toast {
   position: fixed;
   top: 70px;
