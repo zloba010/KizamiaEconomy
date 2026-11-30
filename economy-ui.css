@@ -21,8 +21,18 @@
 }
 .ke-balance:hover { transform: translateY(-1px); }
 .ke-balance .ke-coin {
-  font-size: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
   line-height: 1;
+  flex-shrink: 0;
+}
+.ke-balance .ke-coin svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 .ke-balance .ke-num { font-variant-numeric: tabular-nums; }
 
