@@ -1,1 +1,39 @@
-
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Тест экономики</title>
+    <script src="kizamia-economy.js"></script>
+</head>
+<body>
+    <h1>Тест Kizamia Economy</h1>
+    <p>Баланс: <span id="balance">0</span> монет</p>
+    <button onclick="addTestCoins()">+100 монет</button>
+    <button onclick="buyName()">Купить обращение по имени (100)</button>
+    
+    <script>
+        function updateBalance() {
+            document.getElementById('balance').textContent = KizamiaEconomy.getCoins();
+        }
+        
+        function addTestCoins() {
+            KizamiaEconomy.addCoins(100, 'test');
+            updateBalance();
+        }
+        
+        function buyName() {
+            const result = KizamiaEconomy.purchase('name_greeting');
+            if (result.success) {
+                KizamiaEconomy.setUserName('Терентий');
+                alert('Куплено! Приветствие: ' + KizamiaEconomy.getUserName());
+            } else {
+                alert('Ошибка: ' + result.error);
+            }
+            updateBalance();
+        }
+        
+        KizamiaEconomy.on('coinsChanged', updateBalance);
+        updateBalance();
+    </script>
+</body>
+</html>
