@@ -1,4 +1,4 @@
-/* kizamia-economy/economy-ui.js — v9 */
+/* kizamia-economy/economy-ui.js — v11 */
 (function (global) {
   'use strict';
 
@@ -70,9 +70,8 @@
 
   // === Курсоры (оригинал + парный «кликабельный» вариант) ===
 
-  // Селектор элементов, с которыми можно взаимодействовать.
-  // На них подставляется парный курсор; свои кликабельные элементы
-  // можно помечать классом .ke-clickable
+  // Селектор интерактивных элементов — на них подставляется парный курсор.
+  // Свои кликабельные элементы можно помечать классом .ke-clickable
   var CLICKABLE = 'a, button, input, select, textarea, label, summary, ' +
     '[role="button"], [role="link"], [role="tab"], [role="menuitem"], [onclick], .ke-clickable';
 
@@ -87,9 +86,8 @@
   var RGB_SIZE = 24;         // размер курсора в пикселях
   var RGB_TICK_MS = 60;      // период перерисовки
   var RGB_HUE_STEP = 5;      // сдвиг оттенка/угла за тик (полный круг ≈ 4,3 с)
-  var RGB_FRAMES = 72;       // количество кадров полного цикла (5° на кадр)
+  var RGB_FRAMES = 72;       // кадров на полный цикл
 
-  // Кэши готовых кадров: каждый кадр рисуется один раз, дальше переиспользуется
   var _arrowFrames = new Array(RGB_FRAMES);
   var _spiralFrames = new Array(RGB_FRAMES);
 
@@ -154,8 +152,8 @@
     c.clearRect(0, 0, RGB_SIZE, RGB_SIZE);
 
     var cx = 12, cy = 12;
-    var rot = hue * Math.PI / 180;   // угол поворота спирали в этом кадре
-    var turns = 3;                    // три витка
+    var rot = hue * Math.PI / 180;
+    var turns = 3;
     var tMax = turns * Math.PI * 2;
 
     // Мягкое стеклянное «дно», чтобы спираль читалась на любом фоне
@@ -262,47 +260,40 @@
     }
   }
 
-  // SVG → data URL (encodeURIComponent надёжно экранирует все спецсимволы)
-  function svgUrl(svg) {
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-  }
+  // === Статичные курсоры (inline SVG в CSS — как в рабочей версии v7) ===
+  // Важно: внутри SVG знак # пишется как %23, кавычки — только одинарные.
 
-  // «Точка в рамке» — оригинал (без изменений)
+  // «Точка в рамке» — оригинал
   var DOT_DEFAULT =
-    "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'>" +
-    "<rect x='2' y='2' width='20' height='20' rx='4' fill='none' stroke='%23ff1744' stroke-width='2'/>" +
-    "<circle cx='12' cy='12' r='3' fill='%23ff1744'/></svg>";
+    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><rect x='2' y='2' width='20' height='20' rx='4' fill='none' stroke='%23ff1744' stroke-width='2'/><circle cx='12' cy='12' r='3' fill='%23ff1744'/></svg>";
 
   // «Точка в рамке» — парный вариант: та же рамка, но закрашенная
   var DOT_POINTER =
-    "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'>" +
-    "<rect x='2' y='2' width='20' height='20' rx='4' fill='%23ff1744' stroke='%23b71c1c' stroke-width='1'/>" +
-    "<circle cx='12' cy='12' r='3.5' fill='%23ffffff'/></svg>";
+    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'><rect x='2' y='2' width='20' height='20' rx='4' fill='%23ff1744' stroke='%23b71c1c' stroke-width='1'/><circle cx='12' cy='12' r='3.5' fill='%23ffffff'/></svg>";
 
-  // Стрелка в стиле liquid glass: классическая форма, чуть сглаженные углы,
-  // красно-розовый градиент с прозрачностью и стеклянной окантовкой
+  // Стрелка liquid glass: классическая форма, красно-розовый градиент
+  // с прозрачностью, светлая кромка и блик. withRing — вариант с кольцом
+  // для парного («кликабельного») курсора
   function glassArrowSvg(withRing) {
     var path = 'M5 3 L5 21 L9.5 17 L12.3 22.5 L15.3 21 L12.5 15.6 L18.8 15.2 Z';
     var ring = withRing
-      ? '<circle cx="12" cy="13" r="10.5" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="1.6"/>'
+      ? "<circle cx='12' cy='13' r='10.5' fill='none' stroke='rgba(255,255,255,0.65)' stroke-width='1.6'/>"
       : '';
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="28" viewBox="0 0 24 28">' +
-      '<defs><linearGradient id="keGlass" x1="0" y1="0" x2="1" y2="1">' +
-      '<stop offset="0" stop-color="#ff9ec1"/>' +
-      '<stop offset="0.5" stop-color="#ff4d88"/>' +
-      '<stop offset="1" stop-color="#d61f5c"/>' +
-      '</linearGradient></defs>' +
+    return "data:image/svg+xml;utf8," +
+      "<svg xmlns='http://www.w3.org/2000/svg' width='24' height='28' viewBox='0 0 24 28'>" +
+      "<defs><linearGradient id='keGlass" + (withRing ? '2' : '') + "' x1='0' y1='0' x2='1' y2='1'>" +
+      "<stop offset='0' stop-color='%23ff9ec1'/>" +
+      "<stop offset='0.5' stop-color='%23ff4d88'/>" +
+      "<stop offset='1' stop-color='%23d61f5c'/>" +
+      "</linearGradient></defs>" +
       ring +
-      // основная заливка + скругление силуэта за счёт обводки тем же градиентом
-      '<path d="' + path + '" fill="url(#keGlass)" fill-opacity="' + (withRing ? '0.95' : '0.82') + '" stroke="url(#keGlass)" stroke-width="2.4" stroke-linejoin="round"/>' +
-      // тонкий белый блик по контуру — «кромка стекла»
-      '<path d="' + path + '" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="0.9" stroke-linejoin="round"/>' +
-      // блик у острия
-      '<circle cx="7.2" cy="7.2" r="1.7" fill="rgba(255,255,255,0.55)"/>' +
+      "<path d='" + path + "' fill='url(%23keGlass" + (withRing ? '2' : '') + ")' fill-opacity='" + (withRing ? '0.95' : '0.82') + "' stroke='url(%23keGlass" + (withRing ? '2' : '') + ")' stroke-width='2.4' stroke-linejoin='round'/>" +
+      "<path d='" + path + "' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='0.9' stroke-linejoin='round'/>" +
+      "<circle cx='7.2' cy='7.2' r='1.7' fill='rgba(255,255,255,0.55)'/>" +
       '</svg>';
   }
 
-  // Собирает CSS: обычный курсор на body и парный — на кликабельных элементах
+  // Собирает CSS: оригинальный курсор на body, парный — на кликабельных
   function buildStaticCursorCss(type) {
     var def, ptr, hot;
     if (type === 'dot_frame') {
@@ -310,8 +301,8 @@
       ptr = DOT_POINTER;
       hot = '12 12';
     } else if (type === 'finger') {
-      def = svgUrl(glassArrowSvg(false));
-      ptr = svgUrl(glassArrowSvg(true));
+      def = glassArrowSvg(false);
+      ptr = glassArrowSvg(true);
       hot = '5 3'; // остриё стрелки
     } else {
       return '';
