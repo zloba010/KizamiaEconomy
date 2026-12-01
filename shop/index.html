@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Kizamia Shop</title>
-<!-- Стили виджета баланса -->
 <link rel="stylesheet" href="../economy-ui.css">
 <style>
   :root {
@@ -21,7 +20,7 @@
     max-width: 1200px; margin: 0 auto 30px; display: flex;
     justify-content: space-between; align-items: center;
     padding-bottom: 16px; border-bottom: 2px solid var(--border);
-    padding-right: 120px; /* чтобы виджет баланса не перекрывал */
+    padding-right: 120px;
   }
   .header-left { display: flex; align-items: center; gap: 20px; }
   .back-link { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; transition: color 0.2s; }
@@ -41,6 +40,10 @@
     transition: transform 0.2s, box-shadow 0.2s;
   }
   .shop-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.1); }
+  .shop-card[data-mobile-hide="true"] { display: none; }
+  @media (max-width: 767px) {
+    .shop-card[data-mobile-hide="true"] { display: none !important; }
+  }
   .card-icon { font-size: 40px; margin-bottom: 12px; line-height: 1; }
   .card-title { font-size: 18px; font-weight: 700; margin-bottom: 8px; }
   .card-desc { font-size: 14px; color: var(--muted); line-height: 1.5; flex: 1; margin-bottom: 20px; }
@@ -84,7 +87,7 @@
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
   .modal.show { display: flex; }
   .modal-box {
-    background: #fff; padding: 24px; border-radius: 16px; width: 100%; max-width: 400px;
+    background: #fff; padding: 24px; border-radius: 16px; width: 100%; max-width: 460px;
     box-shadow: 0 20px 60px rgba(0,0,0,0.2);
   }
   .modal-box h3 { font-size: 18px; margin-bottom: 8px; }
@@ -100,6 +103,20 @@
     background: #f5f5f5; font-weight: 600; cursor: pointer;
   }
   .modal-actions button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Питомец: выбор кошка/собака */
+  .pet-choice {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px;
+  }
+  .pet-choice-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 16px; border: 2px solid var(--border); border-radius: 14px;
+    background: #fafafa; cursor: pointer; transition: all 0.15s;
+    font-size: 14px; font-weight: 600; color: var(--text);
+  }
+  .pet-choice-btn:hover { border-color: var(--accent); background: #fff; }
+  .pet-choice-btn.active { border-color: var(--accent); background: #fff3f5; }
+  .pet-choice-btn svg { width: 60px; height: 70px; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -113,7 +130,7 @@
 
 <main class="shop-container">
   <div class="shop-intro">
-    <p>Трать заработанные монеты на улучшения. Монеты начисляются за активность в сервисах экосистемы. Просто пользуйся нашими бесплатными сервисами и зарабатывай монетки. </p>
+    <p>Трать заработанные монеты на улучшения. Монеты начисляются за активность в сервисах экосистемы. Просто пользуйся нашими бесплатными сервисами и зарабатывай монетки.</p>
   </div>
 
   <h2 class="category-title">Базовые улучшения</h2>
@@ -159,6 +176,53 @@
   </div>
 </div>
 
+<!-- Модалка питомца: выбор + имя -->
+<div class="modal" id="pet-modal">
+  <div class="modal-box">
+    <h3 id="pet-modal-title">Кого заведёшь?</h3>
+    <p id="pet-modal-subtitle">Выбери питомца и дай ему имя.</p>
+
+    <div class="pet-choice" id="pet-choice">
+      <div class="pet-choice-btn active" data-pet="cat">
+        <svg viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="72" rx="22" ry="24" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
+          <circle cx="40" cy="42" r="22" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
+          <path d="M 22 28 L 28 12 L 36 26 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M 58 28 L 52 12 L 44 26 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="32" cy="42" r="3" fill="#2b2018"/>
+          <circle cx="48" cy="42" r="3" fill="#2b2018"/>
+          <path d="M 37 50 L 43 50 L 40 53 Z" fill="#e6a15c"/>
+          <line x1="18" y1="50" x2="28" y2="52" stroke="#8b5a2b" stroke-width="1.2"/>
+          <line x1="18" y1="55" x2="28" y2="55" stroke="#8b5a2b" stroke-width="1.2"/>
+          <line x1="62" y1="50" x2="52" y2="52" stroke="#8b5a2b" stroke-width="1.2"/>
+          <line x1="62" y1="55" x2="52" y2="55" stroke="#8b5a2b" stroke-width="1.2"/>
+        </svg>
+        <span>Кошечка</span>
+      </div>
+      <div class="pet-choice-btn" data-pet="dog">
+        <svg viewBox="0 0 80 100" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="40" cy="72" rx="22" ry="24" fill="#daa520" stroke="#6b4c1a" stroke-width="2"/>
+          <circle cx="40" cy="42" r="22" fill="#daa520" stroke="#6b4c1a" stroke-width="2"/>
+          <path d="M 20 38 Q 14 30 16 50 Q 18 60 24 56 Q 26 50 24 38 Z" fill="#8b6914" stroke="#6b4c1a" stroke-width="2"/>
+          <path d="M 60 38 Q 66 30 64 50 Q 62 60 56 56 Q 54 50 56 38 Z" fill="#8b6914" stroke="#6b4c1a" stroke-width="2"/>
+          <circle cx="32" cy="42" r="3" fill="#2b2018"/>
+          <circle cx="48" cy="42" r="3" fill="#2b2018"/>
+          <ellipse cx="40" cy="52" rx="5" ry="4" fill="#2b2018"/>
+        </svg>
+        <span>Собачка</span>
+      </div>
+    </div>
+
+    <label style="display:block;font-size:12px;font-weight:600;margin-bottom:6px;color:var(--muted);">Имя питомца</label>
+    <input type="text" id="pet-name-input" placeholder="Например: Барсик" maxlength="20">
+
+    <div class="modal-actions">
+      <button id="pet-cancel">Отмена</button>
+      <button id="pet-save" class="primary">Завести питомца</button>
+    </div>
+  </div>
+</div>
+
 <script src="../economy.js"></script>
 <script>
   window.KIZAMIA_ECONOMY_UI = { mode: 'fixed', position: 'top-right', offset: { top: 16, right: 20 } };
@@ -170,11 +234,13 @@
   'use strict';
   if (!window.KizamiaEconomy) { console.error('KizamiaEconomy не загружен!'); return; }
   const E = window.KizamiaEconomy;
+  const PET_KEY = 'kizamia_pet_v1';
 
   const PRODUCTS = [
     { id: 'name', category: 'cheap', price: 100, icon: '🏷️', title: 'Обращение по имени', desc: 'Заменит безликое «Доброе утро» на «Доброе утро, [Ваше имя]» на главной странице.' },
     { id: 'cursor_pack', category: 'mid', price: 250, icon: '🖱️', title: 'Набор курсоров', desc: '3 уникальных курсора. вам точно понравится! Работают на всех основных сайтах Kizamia' },
     { id: 'custom_cursor', category: 'mid', price: 500, icon: '🖼️', title: 'Кастомный курсор', desc: 'Загрузите свой PNG-курсор (до 64x64). Он применится на всех основных сайтах Kizamia.' },
+    { id: 'pet', category: 'mid', price: 1200, icon: '🐾', title: 'Питомец', desc: 'Заведи кошечку или собачку. Питомец живёт на TroubleTab в левом нижнем углу: ходит, кушает, играет с мячиком и спит. Можно менять и имя, и тип в любой момент. Недоступен на мобильных.', mobileHide: true },
     { id: 'booster_x2', category: 'expensive', price: 1500, icon: '⚡', title: 'Бустер ×2', desc: 'Удваивает все получаемые монеты на 7 дней. Время нельзя продлить, пока не истечёт.' },
     { id: 'gold_theme', category: 'expensive', price: 5000, icon: '👑', title: 'Золотая тема «Я тут Босс!»', desc: 'Только настоящие Boss`ы достойны жить в роскоши! На новой вкладке "TroubleTab" появится новая особая тема, доступная только Настоящим Boss`ам, а остальные основные сервисы получат аккуратную позолоту, что бы вы никогда не забывали о том, что вы настоящий Boss!' }
   ];
@@ -203,6 +269,8 @@
   function createCard(product) {
     const div = document.createElement('div');
     div.className = 'shop-card';
+    if (product.mobileHide) div.setAttribute('data-mobile-hide', 'true');
+
     const isOwned = E.hasItem(product.id);
     const coins = E.getCoins();
     const canAfford = coins >= product.price;
@@ -240,11 +308,12 @@
     const res = E.spendCoins(product.price, product.id);
     if (!res.ok) { alert('Недостаточно монет!'); return; }
     E.unlockItem(product.id);
-    
+
     if (product.id === 'name') openNameModal();
     else if (product.id === 'custom_cursor') openCursorModal();
     else if (product.id === 'booster_x2') activateBooster();
     else if (product.id === 'gold_theme') E.setGoldTheme(true);
+    else if (product.id === 'pet') openPetModal(true);
   }
 
   function renderControls(id, container) {
@@ -284,6 +353,23 @@
       if (hasCustom) container.querySelector('#btn-use-custom').onclick = () => E.setActiveCursor('custom');
     }
 
+    if (id === 'pet') {
+      const pet = loadPet();
+      if (pet) {
+        const typeLabel = pet.type === 'cat' ? 'Кошечка' : 'Собачка';
+        container.innerHTML = `
+          <label>Ваш питомец</label>
+          <div style="font-size:14px;margin-bottom:10px;">
+            ${typeLabel} · <b>${escapeHtml(pet.name)}</b>
+          </div>
+          <button class="btn small-btn" id="btn-edit-pet">✏️ Изменить</button>`;
+        container.querySelector('#btn-edit-pet').onclick = () => openPetModal(false);
+      } else {
+        container.innerHTML = `<button class="btn small-btn" id="btn-create-pet">Завести питомца</button>`;
+        container.querySelector('#btn-create-pet').onclick = () => openPetModal(true);
+      }
+    }
+
     if (id === 'booster_x2') {
       const state = E.getState();
       const b = state.boosters.x2_7days;
@@ -319,8 +405,87 @@
     const raw = JSON.parse(localStorage.getItem('kizamia_economy_v1'));
     raw.boosters.x2_7days = { active: true, expires: expires };
     localStorage.setItem('kizamia_economy_v1', JSON.stringify(raw));
-    E.init(); 
+    E.init();
     alert('Бустер ×2 активирован на 7 дней!');
+  }
+
+  // === Питомец ===
+  function loadPet() {
+    try {
+      const raw = localStorage.getItem(PET_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || (data.type !== 'cat' && data.type !== 'dog')) return null;
+      return {
+        type: data.type,
+        name: String(data.name || (data.type === 'cat' ? 'Барсик' : 'Рекс')).slice(0, 20)
+      };
+    } catch (e) { return null; }
+  }
+
+  function savePet(pet) {
+    try {
+      localStorage.setItem(PET_KEY, JSON.stringify(pet));
+    } catch (e) { console.warn('savePet failed', e); }
+  }
+
+  function openPetModal(isNew) {
+    const modal = document.getElementById('pet-modal');
+    const title = document.getElementById('pet-modal-title');
+    const subtitle = document.getElementById('pet-modal-subtitle');
+    const input = document.getElementById('pet-name-input');
+    const saveBtn = document.getElementById('pet-save');
+    const choiceBox = document.getElementById('pet-choice');
+    const choiceBtns = choiceBox.querySelectorAll('.pet-choice-btn');
+
+    const existing = loadPet();
+
+    if (existing && !isNew) {
+      title.textContent = 'Настройки питомца';
+      subtitle.textContent = 'Смените тип или имя в любой момент.';
+      input.value = existing.name;
+      choiceBtns.forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.pet === existing.type);
+      });
+      saveBtn.textContent = 'Сохранить';
+    } else {
+      title.textContent = 'Кого заведёшь?';
+      subtitle.textContent = 'Выбери питомца и дай ему имя.';
+      input.value = '';
+      choiceBtns.forEach((btn, i) => {
+        btn.classList.toggle('active', i === 0);
+      });
+      saveBtn.textContent = 'Завести питомца';
+    }
+
+    choiceBtns.forEach(btn => {
+      btn.onclick = () => {
+        choiceBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      };
+    });
+
+    modal.classList.add('show');
+    setTimeout(() => input.focus(), 100);
+  }
+
+  function closePetModal() {
+    document.getElementById('pet-modal').classList.remove('show');
+  }
+
+  function submitPetModal() {
+    const choiceBox = document.getElementById('pet-choice');
+    const activeBtn = choiceBox.querySelector('.pet-choice-btn.active');
+    if (!activeBtn) return;
+
+    const type = activeBtn.dataset.pet;
+    const nameRaw = document.getElementById('pet-name-input').value.trim();
+    const name = (nameRaw || (type === 'cat' ? 'Барсик' : 'Рекс')).slice(0, 20);
+
+    savePet({ type, name });
+    closePetModal();
+    renderAll();
+    alert('Питомец сохранён! Он появится на TroubleTab (если открыт на десктопе).');
   }
 
   function setupModals() {
@@ -356,6 +521,17 @@
       };
       reader.readAsDataURL(file);
     };
+
+    // Питомец
+    document.getElementById('pet-cancel').onclick = closePetModal;
+    document.getElementById('pet-save').onclick = submitPetModal;
+    document.getElementById('pet-name-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitPetModal();
+      if (e.key === 'Escape') closePetModal();
+    });
+    document.getElementById('pet-modal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('pet-modal')) closePetModal();
+    });
   }
 
   function openNameModal() {
@@ -399,6 +575,14 @@
       reader.readAsText(file);
       e.target.value = '';
     };
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   init();
