@@ -1,6 +1,7 @@
-/* kizamia-economy/economy-pet.js — v2
- * Живые питомцы с CSS-анимациями на детализированных SVG.
- * Кошка и собака. Части тела двигаются независимо.
+/* kizamia-economy/economy-pet.js — v3
+ * Питомец в своей зоне. Собака выглядывает из будки, кошка лежит на диване.
+ * Глаза следят за курсором, голова двигается с параллаксом, моргание.
+ * У кошки: хвост двигается, тело дышит.
  */
 (function (global) {
   'use strict';
@@ -15,24 +16,13 @@
 
   var STORAGE_KEY = 'kizamia_pet_v1';
 
-  // === Состояние ===
   var state = null;
   var zone = null;
   var petRoot = null;
-  var bowlEl = null;
-  var ballEl = null;
-  var houseEl = null;
-  var bubbleEl = null;
+  var eyes = [];
 
-  var currentAction = 'idle';
-  var actionTimer = null;
-  var moveTimer = null;
-
-  var petX = 150;
-  var facing = 1;
-
-  // === Стили (вставляются один раз в head) ===
-  var STYLES_ID = 'kizamia-pet-styles';
+  // === Стили (вставляются один раз) ===
+  var STYLES_ID = 'kizamia-pet-styles-v3';
   function injectStyles() {
     if (document.getElementById(STYLES_ID)) return;
     var style = document.createElement('style');
@@ -40,421 +30,315 @@
     style.textContent = `
       .kz-pet-svg { width: 100%; height: 100%; display: block; overflow: visible; }
 
-      /* === Тень дышит === */
-      .kz-pet-shadow {
-        animation: kz-shadow 3s ease-in-out infinite;
+      /* === Моргание === */
+      .kz-pet-eyelid {
         transform-origin: center;
+        transform: scaleY(0);
+        animation: kz-blink 4.5s ease-in-out infinite;
       }
-      @keyframes kz-shadow {
-        0%, 100% { transform: scale(1, 1); opacity: 0.25; }
-        50% { transform: scale(1.05, 1.05); opacity: 0.2; }
+      .kz-pet-eyelid-b {
+        transform-origin: center;
+        transform: scaleY(0);
+        animation: kz-blink 4.5s ease-in-out infinite 0.1s;
+      }
+      @keyframes kz-blink {
+        0%, 90%, 100% { transform: scaleY(0); }
+        93% { transform: scaleY(1); }
+        95% { transform: scaleY(1); }
+        97% { transform: scaleY(0); }
       }
 
-      /* === Дыхание туловища === */
-      .kz-pet-state-idle .kz-pet-body {
-        animation: kz-breathe 3s ease-in-out infinite;
-        transform-origin: 50px 92px;
+      /* === Дыхание тела === */
+      .kz-pet-body-breathe {
+        animation: kz-breathe 3.5s ease-in-out infinite;
+        transform-origin: 50% 95%;
       }
       @keyframes kz-breathe {
         0%, 100% { transform: scale(1, 1); }
         50% { transform: scale(1.02, 1.04); }
       }
 
-      /* === Хвост покачивается === */
-      .kz-pet-state-idle .kz-pet-tail {
-        animation: kz-tail-sway 2.5s ease-in-out infinite;
-        transform-origin: 68px 95px;
+      /* === Хвост кошки === */
+      .kz-pet-tail-sway {
+        animation: kz-tail-sway 2.8s ease-in-out infinite;
+        transform-origin: 25% 80%;
       }
       @keyframes kz-tail-sway {
-        0%, 100% { transform: rotate(-5deg); }
-        50% { transform: rotate(8deg); }
+        0%, 100% { transform: rotate(-4deg); }
+        50% { transform: rotate(6deg); }
+      }
+
+      /* === Голова: плавный параллакс (пользовательский transform задаётся через JS) === */
+      .kz-pet-head {
+        transition: transform 0.15s ease-out;
+        transform-origin: 50% 90%;
       }
 
       /* === Уши дёргаются === */
-      .kz-pet-state-idle .kz-pet-ear-left {
-        animation: kz-ear-twitch 5s ease-in-out infinite;
-        transform-origin: 32px 30px;
+      .kz-pet-ear-left {
+        animation: kz-ear-twitch 6s ease-in-out infinite;
+        transform-origin: 60% 90%;
       }
-      .kz-pet-state-idle .kz-pet-ear-right {
-        animation: kz-ear-twitch 5s ease-in-out infinite 2.5s;
-        transform-origin: 68px 30px;
+      .kz-pet-ear-right {
+        animation: kz-ear-twitch 6s ease-in-out infinite 3s;
+        transform-origin: 40% 90%;
       }
       @keyframes kz-ear-twitch {
-        0%, 85%, 100% { transform: rotate(0deg); }
-        88% { transform: rotate(-8deg); }
-        92% { transform: rotate(4deg); }
-        95% { transform: rotate(0deg); }
+        0%, 88%, 100% { transform: rotate(0deg); }
+        90% { transform: rotate(-6deg); }
+        94% { transform: rotate(3deg); }
       }
 
-      /* === Моргание === */
-      .kz-pet-eyelid {
-        transform-origin: center;
-        transform: scaleY(0);
-        animation: kz-blink 4s ease-in-out infinite;
+      /* === Нос сопит === */
+      .kz-pet-nose {
+        animation: kz-nose-twitch 2s ease-in-out infinite;
       }
-      @keyframes kz-blink {
-        0%, 92%, 100% { transform: scaleY(0); }
-        94% { transform: scaleY(1); }
-        96% { transform: scaleY(1); }
-        98% { transform: scaleY(0); }
-      }
-
-      /* === Усы двигаются === */
-      .kz-pet-whiskers {
-        animation: kz-whisker 3s ease-in-out infinite;
-        transform-origin: 50px 52px;
-      }
-      @keyframes kz-whisker {
-        0%, 100% { transform: rotate(0deg); }
-        50% { transform: rotate(-1.5deg); }
-      }
-
-      /* === ХОДЬБА === */
-      .kz-pet-state-walk .kz-pet-leg-front-left {
-        animation: kz-walk-leg 0.6s ease-in-out infinite;
-        transform-origin: 42px 108px;
-      }
-      .kz-pet-state-walk .kz-pet-leg-front-right {
-        animation: kz-walk-leg 0.6s ease-in-out infinite -0.3s;
-        transform-origin: 58px 108px;
-      }
-      .kz-pet-state-walk .kz-pet-leg-back-left {
-        animation: kz-walk-leg 0.6s ease-in-out infinite -0.3s;
-        transform-origin: 38px 108px;
-      }
-      .kz-pet-state-walk .kz-pet-leg-back-right {
-        animation: kz-walk-leg 0.6s ease-in-out infinite;
-        transform-origin: 62px 108px;
-      }
-      @keyframes kz-walk-leg {
-        0%, 100% { transform: rotate(0deg) translateY(0); }
-        50% { transform: rotate(20deg) translateY(-3px); }
-      }
-      .kz-pet-state-walk .kz-pet-body {
-        animation: kz-walk-body 0.6s ease-in-out infinite;
-        transform-origin: 50px 108px;
-      }
-      @keyframes kz-walk-body {
-        0%, 100% { transform: translateY(0) rotate(0); }
-        50% { transform: translateY(-2px) rotate(-2deg); }
-      }
-      .kz-pet-state-walk .kz-pet-head {
-        animation: kz-walk-head 0.6s ease-in-out infinite;
-        transform-origin: 50px 60px;
-      }
-      @keyframes kz-walk-head {
-        0%, 100% { transform: rotate(0); }
-        50% { transform: rotate(3deg); }
-      }
-      .kz-pet-state-walk .kz-pet-tail {
-        animation: kz-tail-wag-walk 0.6s ease-in-out infinite;
-        transform-origin: 68px 95px;
-      }
-      @keyframes kz-tail-wag-walk {
-        0%, 100% { transform: rotate(-10deg); }
-        50% { transform: rotate(15deg); }
-      }
-
-      /* === ЕДА === */
-      .kz-pet-state-eat .kz-pet-head {
-        animation: kz-eat-head 0.8s ease-in-out infinite;
-        transform-origin: 50px 60px;
-      }
-      @keyframes kz-eat-head {
-        0%, 100% { transform: rotate(0) translateY(0); }
-        50% { transform: rotate(12deg) translateY(4px); }
-      }
-      .kz-pet-state-eat .kz-pet-tail {
-        animation: kz-tail-sway 1s ease-in-out infinite;
-        transform-origin: 68px 95px;
-      }
-      .kz-pet-state-eat .kz-pet-tongue {
-        opacity: 1;
-        animation: kz-tongue-lick 0.8s ease-in-out infinite;
-      }
-
-      /* === СОН === */
-      .kz-pet-state-sleep .kz-pet-head {
-        transform: rotate(12deg) translateY(2px);
-        transform-origin: 50px 60px;
-      }
-      .kz-pet-state-sleep .kz-pet-eyelid {
-        transform: scaleY(1);
-        animation: none;
-      }
-      .kz-pet-state-sleep .kz-pet-body {
-        animation: kz-breathe-slow 4s ease-in-out infinite;
-        transform-origin: 50px 92px;
-      }
-      @keyframes kz-breathe-slow {
-        0%, 100% { transform: scale(1, 1); }
-        50% { transform: scale(1.03, 1.06); }
-      }
-      .kz-pet-state-sleep .kz-pet-tail {
-        animation: kz-tail-sleep 4s ease-in-out infinite;
-        transform-origin: 68px 95px;
-      }
-      @keyframes kz-tail-sleep {
-        0%, 100% { transform: rotate(0); }
-        50% { transform: rotate(-3deg); }
-      }
-
-      /* === ИГРА === */
-      .kz-pet-state-play .kz-pet-tail {
-        animation: kz-wag-fast 0.3s ease-in-out infinite;
-        transform-origin: 68px 95px;
-      }
-      @keyframes kz-wag-fast {
-        0%, 100% { transform: rotate(-20deg); }
-        50% { transform: rotate(20deg); }
-      }
-      .kz-pet-state-play .kz-pet-root {
-        animation: kz-jump 0.6s ease-in-out infinite;
-      }
-      @keyframes kz-jump {
-        0%, 100% { transform: translateY(0); }
-        50% { transform: translateY(-15px); }
-      }
-      .kz-pet-state-play .kz-pet-eyelid {
-        transform: scaleY(0);
-      }
-      .kz-pet-state-play .kz-pet-tongue {
-        opacity: 1;
+      @keyframes kz-nose-twitch {
+        0%, 85%, 100% { transform: translateY(0); }
+        90% { transform: translateY(-0.5px); }
       }
     `;
     document.head.appendChild(style);
   }
 
-  // === SVG: КОШКА ===
-  function svgCat() {
-    return `<svg viewBox="0 0 100 130" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
-      <ellipse class="kz-pet-shadow" cx="50" cy="125" rx="28" ry="4" fill="rgba(0,0,0,0.25)"/>
+  // === SVG: СОБАКА В БУДКЕ ===
+  function svgDogInHouse() {
+    return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
 
-      <g class="kz-pet-root">
-        <!-- ХВОСТ (позади) -->
-        <g class="kz-pet-tail">
-          <path d="M 68 95 Q 85 88 88 68 Q 89 60 85 55" stroke="#e6a15c" stroke-width="6" fill="none" stroke-linecap="round"/>
-          <path d="M 68 95 Q 85 88 88 68 Q 89 60 85 55" stroke="#c9843d" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.4"/>
+      <!-- Пол/трава -->
+      <ellipse cx="160" cy="212" rx="150" ry="6" fill="rgba(0,0,0,0.12)"/>
+
+      <!-- БУДКА -->
+      <g class="kz-house">
+        <!-- Деревянная основа -->
+        <rect x="40" y="100" width="240" height="110" rx="4" fill="#8b5a2b" stroke="#5d4037" stroke-width="3"/>
+        <!-- Доски на стене -->
+        <line x1="40" y1="120" x2="280" y2="120" stroke="#5d4037" stroke-width="1.5" opacity="0.4"/>
+        <line x1="40" y1="140" x2="280" y2="140" stroke="#5d4037" stroke-width="1.5" opacity="0.4"/>
+        <line x1="40" y1="160" x2="280" y2="160" stroke="#5d4037" stroke-width="1.5" opacity="0.4"/>
+        <line x1="40" y1="180" x2="280" y2="180" stroke="#5d4037" stroke-width="1.5" opacity="0.4"/>
+
+        <!-- Крыша (треугольник) -->
+        <path d="M 20 100 L 160 20 L 300 100 Z" fill="#a0522d" stroke="#5d4037" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M 40 100 L 160 30 L 280 100" fill="none" stroke="#6b4c1a" stroke-width="1.5" opacity="0.5"/>
+        <!-- Черепица -->
+        <path d="M 60 85 Q 80 80 100 85" fill="none" stroke="#6b4c1a" stroke-width="1.5"/>
+        <path d="M 120 75 Q 140 70 160 75" fill="none" stroke="#6b4c1a" stroke-width="1.5"/>
+        <path d="M 200 80 Q 220 75 240 80" fill="none" stroke="#6b4c1a" stroke-width="1.5"/>
+
+        <!-- Вход (арка) -->
+        <path d="M 110 210 L 110 140 Q 110 100 160 100 Q 210 100 210 140 L 210 210 Z" fill="#2b1810" stroke="#3a2820" stroke-width="2"/>
+        <path d="M 115 210 L 115 142 Q 115 105 160 105 Q 205 105 205 142 L 205 210" fill="none" stroke="#1a0f08" stroke-width="2"/>
+
+        <!-- Тень внутри будки -->
+        <ellipse cx="160" cy="200" rx="50" ry="8" fill="rgba(0,0,0,0.4)"/>
+
+        <!-- Миска перед будкой -->
+        <g transform="translate(230, 190)">
+          <ellipse cx="0" cy="18" rx="28" ry="4" fill="rgba(0,0,0,0.2)"/>
+          <path d="M -22 0 Q -22 18 0 18 Q 22 18 22 0 Z" fill="#e0e0e0" stroke="#666" stroke-width="2"/>
+          <ellipse cx="0" cy="0" rx="22" ry="5" fill="#a68013" stroke="#666" stroke-width="2"/>
+          <!-- Косточка в миске -->
+          <path d="M -8 0 Q -8 -4 -4 -4 Q 0 -4 0 0 Q 0 -4 4 -4 Q 8 -4 8 0 Q 8 2 4 2 L -4 2 Q -8 2 -8 0 Z" fill="#f5e6c8" stroke="#a68013" stroke-width="0.8"/>
         </g>
+      </g>
 
-        <!-- ТУЛОВИЩЕ -->
-        <g class="kz-pet-body">
-          <ellipse cx="50" cy="92" rx="22" ry="26" fill="#f4a460"/>
-          <ellipse cx="50" cy="100" rx="14" ry="16" fill="#fbd2a8" opacity="0.7"/>
-          <!-- Полоски на боках -->
-          <path d="M 32 82 Q 36 85 34 92" stroke="#c9843d" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <path d="M 68 82 Q 64 85 66 92" stroke="#c9843d" stroke-width="2" fill="none" stroke-linecap="round"/>
-          <path d="M 30 92 Q 34 94 32 100" stroke="#c9843d" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-          <path d="M 70 92 Q 66 94 68 100" stroke="#c9843d" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+      <!-- СОБАКА (голова торчит из будки) -->
+      <g class="kz-pet-head" id="kz-pet-head">
 
-          <!-- Задние лапы -->
-          <g class="kz-pet-leg kz-pet-leg-back-left">
-            <ellipse cx="38" cy="116" rx="6" ry="9" fill="#e6a15c"/>
-            <ellipse cx="38" cy="122" rx="6" ry="3" fill="#c9843d" opacity="0.5"/>
-          </g>
-          <g class="kz-pet-leg kz-pet-leg-back-right">
-            <ellipse cx="62" cy="116" rx="6" ry="9" fill="#e6a15c"/>
-            <ellipse cx="62" cy="122" rx="6" ry="3" fill="#c9843d" opacity="0.5"/>
-          </g>
-
-          <!-- Передние лапы -->
-          <g class="kz-pet-leg kz-pet-leg-front-left">
-            <ellipse cx="42" cy="116" rx="7" ry="10" fill="#f4a460"/>
-            <ellipse cx="42" cy="123" rx="7" ry="3" fill="#c9843d" opacity="0.5"/>
-          </g>
-          <g class="kz-pet-leg kz-pet-leg-front-right">
-            <ellipse cx="58" cy="116" rx="7" ry="10" fill="#f4a460"/>
-            <ellipse cx="58" cy="123" rx="7" ry="3" fill="#c9843d" opacity="0.5"/>
-          </g>
-        </g>
+        <!-- Тело/шея внутри будки (только верхняя часть видна) -->
+        <ellipse cx="160" cy="185" rx="32" ry="20" fill="#daa520"/>
+        <ellipse cx="160" cy="185" rx="32" ry="20" fill="none" stroke="#6b4c1a" stroke-width="2"/>
 
         <!-- ГОЛОВА -->
-        <g class="kz-pet-head">
-          <!-- Уши -->
-          <g class="kz-pet-ear kz-pet-ear-left">
-            <path d="M 32 30 L 28 8 L 42 26 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M 33 28 L 31 15 L 39 26 Z" fill="#fbd2a8" opacity="0.7"/>
+        <g class="kz-pet-head-group">
+
+          <!-- Уши (висячие) -->
+          <g class="kz-pet-ear-left">
+            <path d="M 128 135 Q 115 145 118 168 Q 120 178 128 175 Q 131 165 130 145 Z" fill="#a68013" stroke="#6b4c1a" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M 128 142 Q 123 152 124 165" stroke="#7a5c14" stroke-width="1" fill="none" opacity="0.5"/>
           </g>
-          <g class="kz-pet-ear kz-pet-ear-right">
-            <path d="M 68 30 L 72 8 L 58 26 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M 67 28 L 69 15 L 61 26 Z" fill="#fbd2a8" opacity="0.7"/>
+          <g class="kz-pet-ear-right">
+            <path d="M 192 135 Q 205 145 202 168 Q 200 178 192 175 Q 189 165 190 145 Z" fill="#a68013" stroke="#6b4c1a" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M 192 142 Q 197 152 196 165" stroke="#7a5c14" stroke-width="1" fill="none" opacity="0.5"/>
           </g>
 
           <!-- Морда -->
-          <ellipse cx="50" cy="45" rx="24" ry="20" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
-          <ellipse cx="50" cy="52" rx="14" ry="10" fill="#fbd2a8"/>
+          <ellipse cx="160" cy="150" rx="38" ry="34" fill="#daa520" stroke="#6b4c1a" stroke-width="2.5"/>
+          <!-- Светлая часть морды -->
+          <ellipse cx="160" cy="165" rx="24" ry="16" fill="#e8c158"/>
+          <!-- Пятно на лбу -->
+          <ellipse cx="160" cy="128" rx="8" ry="6" fill="#c09020" opacity="0.6"/>
 
-          <!-- Глаза -->
-          <g class="kz-pet-eye kz-pet-eye-left">
-            <ellipse cx="42" cy="42" rx="4" ry="5" fill="#fff" stroke="#8b5a2b" stroke-width="1"/>
-            <ellipse cx="42" cy="42" rx="3" ry="4" fill="#2b2018"/>
-            <circle cx="41" cy="41" r="1" fill="#fff"/>
-            <ellipse class="kz-pet-eyelid" cx="42" cy="42" rx="4.5" ry="5.5" fill="#f4a460"/>
+          <!-- Брови -->
+          <path d="M 135 132 Q 142 128 148 131" stroke="#6b4c1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M 172 131 Q 178 128 185 132" stroke="#6b4c1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+
+          <!-- ГЛАЗА -->
+          <g class="kz-pet-eye-left">
+            <ellipse cx="142" cy="147" rx="9" ry="10" fill="#fff" stroke="#6b4c1a" stroke-width="1.8"/>
+            <ellipse class="kz-pet-pupil" cx="142" cy="147" rx="5" ry="6" fill="#2b2018"/>
+            <circle cx="140" cy="144" r="2" fill="#fff" opacity="0.9"/>
+            <circle cx="145" cy="150" r="1" fill="#fff" opacity="0.6"/>
+            <ellipse class="kz-pet-eyelid" cx="142" cy="147" rx="10" ry="11" fill="#daa520"/>
           </g>
-          <g class="kz-pet-eye kz-pet-eye-right">
-            <ellipse cx="58" cy="42" rx="4" ry="5" fill="#fff" stroke="#8b5a2b" stroke-width="1"/>
-            <ellipse cx="58" cy="42" rx="3" ry="4" fill="#2b2018"/>
-            <circle cx="57" cy="41" r="1" fill="#fff"/>
-            <ellipse class="kz-pet-eyelid" cx="58" cy="42" rx="4.5" ry="5.5" fill="#f4a460"/>
+          <g class="kz-pet-eye-right">
+            <ellipse cx="178" cy="147" rx="9" ry="10" fill="#fff" stroke="#6b4c1a" stroke-width="1.8"/>
+            <ellipse class="kz-pet-pupil" cx="178" cy="147" rx="5" ry="6" fill="#2b2018"/>
+            <circle cx="176" cy="144" r="2" fill="#fff" opacity="0.9"/>
+            <circle cx="181" cy="150" r="1" fill="#fff" opacity="0.6"/>
+            <ellipse class="kz-pet-eyelid-b" cx="178" cy="147" rx="10" ry="11" fill="#daa520"/>
           </g>
 
           <!-- Румянец -->
-          <ellipse cx="35" cy="50" rx="3" ry="2" fill="#f5a3a3" opacity="0.5"/>
-          <ellipse cx="65" cy="50" rx="3" ry="2" fill="#f5a3a3" opacity="0.5"/>
+          <ellipse cx="128" cy="160" rx="5" ry="3" fill="#f5a3a3" opacity="0.5"/>
+          <ellipse cx="192" cy="160" rx="5" ry="3" fill="#f5a3a3" opacity="0.5"/>
 
           <!-- Нос -->
-          <path d="M 46 52 L 54 52 L 50 55 Z" fill="#c9757d"/>
-          <path d="M 46 52 L 54 52 L 50 55 Z" fill="none" stroke="#8b5a2b" stroke-width="0.5"/>
+          <ellipse class="kz-pet-nose" cx="160" cy="165" rx="9" ry="7" fill="#2b2018"/>
+          <ellipse cx="158" cy="163" rx="2" ry="1.2" fill="#666" opacity="0.8"/>
 
           <!-- Рот -->
-          <path d="M 50 56 Q 47 60 44 58" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-          <path d="M 50 56 Q 53 60 56 58" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M 160 172 Q 155 178 148 176" stroke="#6b4c1a" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M 160 172 Q 165 178 172 176" stroke="#6b4c1a" stroke-width="2" fill="none" stroke-linecap="round"/>
 
-          <!-- Усы -->
-          <g class="kz-pet-whiskers">
-            <line x1="20" y1="52" x2="34" y2="53" stroke="#8b5a2b" stroke-width="1" stroke-linecap="round"/>
-            <line x1="20" y1="57" x2="34" y2="56" stroke="#8b5a2b" stroke-width="1" stroke-linecap="round"/>
-            <line x1="80" y1="52" x2="66" y2="53" stroke="#8b5a2b" stroke-width="1" stroke-linecap="round"/>
-            <line x1="80" y1="57" x2="66" y2="56" stroke="#8b5a2b" stroke-width="1" stroke-linecap="round"/>
-          </g>
+          <!-- Язык (высунут чуть-чуть) -->
+          <ellipse cx="160" cy="180" rx="5" ry="3.5" fill="#f5a3a3" opacity="0.85"/>
+          <line x1="160" y1="178" x2="160" y2="182" stroke="#e88080" stroke-width="0.8"/>
         </g>
       </g>
     </svg>`;
   }
 
-  // === SVG: СОБАКА ===
-  function svgDog() {
-    return `<svg viewBox="0 0 100 130" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
-      <ellipse class="kz-pet-shadow" cx="50" cy="125" rx="28" ry="4" fill="rgba(0,0,0,0.25)"/>
+  // === SVG: КОШКА НА ДИВАНЕ ===
+  function svgCatOnSofa() {
+    return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
 
-      <g class="kz-pet-root">
-        <!-- ХВОСТ -->
-        <g class="kz-pet-tail">
-          <path d="M 68 92 Q 82 88 82 72" stroke="#daa520" stroke-width="7" fill="none" stroke-linecap="round"/>
-          <path d="M 68 92 Q 82 88 82 72" stroke="#a68013" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.4"/>
+      <ellipse cx="160" cy="212" rx="150" ry="6" fill="rgba(0,0,0,0.12)"/>
+
+      <!-- ДИВАН -->
+      <g class="kz-sofa">
+        <!-- Тень -->
+        <ellipse cx="160" cy="205" rx="130" ry="5" fill="rgba(0,0,0,0.2)"/>
+
+        <!-- Спинка -->
+        <rect x="40" y="80" width="240" height="50" rx="10" fill="#c71585" stroke="#8b0e5f" stroke-width="3"/>
+        <!-- Подушка спинки -->
+        <path d="M 55 90 Q 160 85 265 90 L 265 115 Q 160 110 55 115 Z" fill="#db3a8e" opacity="0.7"/>
+
+        <!-- Сиденье -->
+        <rect x="40" y="125" width="240" height="55" rx="10" fill="#c71585" stroke="#8b0e5f" stroke-width="3"/>
+        <!-- Подушки сиденья -->
+        <rect x="50" y="130" width="100" height="45" rx="6" fill="#f4a460" opacity="0.5"/>
+        <rect x="170" y="130" width="100" height="45" rx="6" fill="#f4a460" opacity="0.5"/>
+
+        <!-- Подлокотники -->
+        <rect x="20" y="105" width="35" height="75" rx="12" fill="#db3a8e" stroke="#8b0e5f" stroke-width="3"/>
+        <rect x="265" y="105" width="35" height="75" rx="12" fill="#db3a8e" stroke="#8b0e5f" stroke-width="3"/>
+
+        <!-- Ножки -->
+        <rect x="45" y="180" width="10" height="25" rx="2" fill="#5d4037"/>
+        <rect x="265" y="180" width="10" height="25" rx="2" fill="#5d4037"/>
+
+        <!-- Миска на полу -->
+        <g transform="translate(60, 200)">
+          <ellipse cx="0" cy="12" rx="24" ry="3" fill="rgba(0,0,0,0.2)"/>
+          <path d="M -18 0 Q -18 12 0 12 Q 18 12 18 0 Z" fill="#e0e0e0" stroke="#666" stroke-width="2"/>
+          <ellipse cx="0" cy="0" rx="18" ry="4" fill="#e8a87c" stroke="#666" stroke-width="2"/>
+          <!-- Рыбка -->
+          <path d="M -6 -1 L 4 -1 L 8 -3 L 8 1 L 4 -1 Z" fill="#7fb8d6" stroke="#4a7a99" stroke-width="0.6"/>
+        </g>
+      </g>
+
+      <!-- КОШКА (лежит на диване) -->
+      <g class="kz-pet-head" id="kz-pet-head">
+
+        <!-- Тело (сзади, лежит) -->
+        <g class="kz-pet-body-breathe">
+          <ellipse cx="170" cy="155" rx="70" ry="32" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
+          <!-- Полоски -->
+          <path d="M 130 140 Q 140 145 135 158" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M 150 138 Q 160 143 155 156" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M 180 138 Q 190 143 185 156" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M 205 140 Q 215 145 210 158" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <!-- Задние лапы (поджаты) -->
+          <ellipse cx="220" cy="180" rx="22" ry="10" fill="#e6a15c" stroke="#8b5a2b" stroke-width="2"/>
+          <!-- Передние лапы (вытянуты вперёд) -->
+          <ellipse cx="115" cy="178" rx="20" ry="9" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
+          <path d="M 105 178 L 125 178" stroke="#c9843d" stroke-width="1" opacity="0.5"/>
         </g>
 
-        <!-- ТУЛОВИЩЕ -->
-        <g class="kz-pet-body">
-          <ellipse cx="50" cy="92" rx="23" ry="26" fill="#daa520"/>
-          <ellipse cx="50" cy="100" rx="15" ry="17" fill="#e8c158" opacity="0.7"/>
-          <!-- Пятна на спине -->
-          <ellipse cx="42" cy="82" rx="3" ry="2" fill="#a68013" opacity="0.5"/>
-          <ellipse cx="58" cy="84" rx="3" ry="2" fill="#a68013" opacity="0.5"/>
-          <ellipse cx="50" cy="88" rx="2.5" ry="2" fill="#a68013" opacity="0.5"/>
-
-          <!-- Задние лапы -->
-          <g class="kz-pet-leg kz-pet-leg-back-left">
-            <ellipse cx="38" cy="116" rx="6" ry="9" fill="#c09020"/>
-            <ellipse cx="38" cy="122" rx="6" ry="3" fill="#a68013" opacity="0.5"/>
-          </g>
-          <g class="kz-pet-leg kz-pet-leg-back-right">
-            <ellipse cx="62" cy="116" rx="6" ry="9" fill="#c09020"/>
-            <ellipse cx="62" cy="122" rx="6" ry="3" fill="#a68013" opacity="0.5"/>
-          </g>
-
-          <!-- Передние лапы -->
-          <g class="kz-pet-leg kz-pet-leg-front-left">
-            <ellipse cx="42" cy="116" rx="7" ry="10" fill="#daa520"/>
-            <ellipse cx="42" cy="123" rx="7" ry="3" fill="#a68013" opacity="0.5"/>
-          </g>
-          <g class="kz-pet-leg kz-pet-leg-front-right">
-            <ellipse cx="58" cy="116" rx="7" ry="10" fill="#daa520"/>
-            <ellipse cx="58" cy="123" rx="7" ry="3" fill="#a68013" opacity="0.5"/>
-          </g>
+        <!-- ХВОСТ -->
+        <g class="kz-pet-tail-sway">
+          <path d="M 230 160 Q 260 155 275 140 Q 285 125 275 115" stroke="#f4a460" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <path d="M 230 160 Q 260 155 275 140 Q 285 125 275 115" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.4"/>
+          <!-- Кончик хвоста -->
+          <circle cx="275" cy="115" r="5" fill="#e6a15c" stroke="#8b5a2b" stroke-width="1.5"/>
         </g>
 
         <!-- ГОЛОВА -->
-        <g class="kz-pet-head">
-          <!-- Висячие уши -->
-          <g class="kz-pet-ear kz-pet-ear-left">
-            <path d="M 28 32 Q 20 38 22 54 Q 24 62 30 58 Q 32 50 32 38 Z" fill="#a68013" stroke="#6b4c1a" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M 28 36 Q 24 44 25 52" stroke="#7a5c14" stroke-width="1" fill="none" opacity="0.5"/>
+        <g class="kz-pet-head-group">
+
+          <!-- Уши -->
+          <g class="kz-pet-ear-left">
+            <path d="M 90 120 L 80 88 L 110 112 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M 92 118 L 86 98 L 105 112 Z" fill="#fbd2a8" opacity="0.7"/>
           </g>
-          <g class="kz-pet-ear kz-pet-ear-right">
-            <path d="M 72 32 Q 80 38 78 54 Q 76 62 70 58 Q 68 50 68 38 Z" fill="#a68013" stroke="#6b4c1a" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M 72 36 Q 76 44 75 52" stroke="#7a5c14" stroke-width="1" fill="none" opacity="0.5"/>
+          <g class="kz-pet-ear-right">
+            <path d="M 140 120 L 150 88 L 120 112 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M 138 118 L 144 98 L 125 112 Z" fill="#fbd2a8" opacity="0.7"/>
           </g>
 
           <!-- Морда -->
-          <ellipse cx="50" cy="46" rx="24" ry="21" fill="#daa520" stroke="#6b4c1a" stroke-width="2"/>
-          <ellipse cx="50" cy="54" rx="15" ry="10" fill="#e8c158"/>
+          <ellipse cx="115" cy="145" rx="42" ry="36" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
+          <!-- Светлая часть морды -->
+          <ellipse cx="115" cy="158" rx="26" ry="18" fill="#fbd2a8"/>
+          <!-- Полоска на лбу -->
+          <path d="M 110 118 L 115 130 L 120 118" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 
-          <!-- Глаза -->
-          <g class="kz-pet-eye kz-pet-eye-left">
-            <ellipse cx="41" cy="43" rx="4" ry="5" fill="#fff" stroke="#6b4c1a" stroke-width="1"/>
-            <ellipse cx="41" cy="43" rx="3" ry="4" fill="#2b2018"/>
-            <circle cx="40" cy="42" r="1" fill="#fff"/>
-            <ellipse class="kz-pet-eyelid" cx="41" cy="43" rx="4.5" ry="5.5" fill="#daa520"/>
+          <!-- Брови -->
+          <path d="M 90 130 Q 96 127 102 130" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M 128 130 Q 134 127 140 130" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+
+          <!-- ГЛАЗА -->
+          <g class="kz-pet-eye-left">
+            <ellipse cx="100" cy="143" rx="8" ry="9" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
+            <ellipse class="kz-pet-pupil" cx="100" cy="143" rx="3" ry="7" fill="#1a1a1a"/>
+            <circle cx="98" cy="140" r="1.8" fill="#fff" opacity="0.95"/>
+            <circle cx="102" cy="146" r="0.8" fill="#fff" opacity="0.6"/>
+            <ellipse class="kz-pet-eyelid" cx="100" cy="143" rx="9" ry="10" fill="#f4a460"/>
           </g>
-          <g class="kz-pet-eye kz-pet-eye-right">
-            <ellipse cx="59" cy="43" rx="4" ry="5" fill="#fff" stroke="#6b4c1a" stroke-width="1"/>
-            <ellipse cx="59" cy="43" rx="3" ry="4" fill="#2b2018"/>
-            <circle cx="58" cy="42" r="1" fill="#fff"/>
-            <ellipse class="kz-pet-eyelid" cx="59" cy="43" rx="4.5" ry="5.5" fill="#daa520"/>
+          <g class="kz-pet-eye-right">
+            <ellipse cx="130" cy="143" rx="8" ry="9" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
+            <ellipse class="kz-pet-pupil" cx="130" cy="143" rx="3" ry="7" fill="#1a1a1a"/>
+            <circle cx="128" cy="140" r="1.8" fill="#fff" opacity="0.95"/>
+            <circle cx="132" cy="146" r="0.8" fill="#fff" opacity="0.6"/>
+            <ellipse class="kz-pet-eyelid-b" cx="130" cy="143" rx="9" ry="10" fill="#f4a460"/>
           </g>
+
+          <!-- Румянец -->
+          <ellipse cx="86" cy="156" rx="6" ry="3" fill="#f5a3a3" opacity="0.55"/>
+          <ellipse cx="144" cy="156" rx="6" ry="3" fill="#f5a3a3" opacity="0.55"/>
 
           <!-- Нос -->
-          <ellipse cx="50" cy="54" rx="5" ry="4" fill="#2b2018"/>
-          <ellipse cx="49" cy="53" rx="1.5" ry="1" fill="#555" opacity="0.6"/>
+          <path class="kz-pet-nose" d="M 110 160 L 120 160 L 115 164 Z" fill="#c9757d"/>
+          <path d="M 110 160 L 120 160 L 115 164 Z" fill="none" stroke="#8b5a2b" stroke-width="0.8"/>
 
           <!-- Рот -->
-          <path d="M 50 58 Q 47 62 44 60" stroke="#6b4c1a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-          <path d="M 50 58 Q 53 62 56 60" stroke="#6b4c1a" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M 115 164 Q 111 170 107 168" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M 115 164 Q 119 170 123 168" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
 
-          <!-- Язык (появляется при игре/еде) -->
-          <ellipse class="kz-pet-tongue" cx="50" cy="62" rx="3" ry="4" fill="#f5a3a3" opacity="0" style="transform-origin: 50px 58px;"/>
+          <!-- Усы -->
+          <line x1="60" y1="157" x2="82" y2="159" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="60" y1="165" x2="82" y2="163" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="170" y1="157" x2="148" y2="159" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="170" y1="165" x2="148" y2="163" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
         </g>
       </g>
     </svg>`;
   }
 
-  // === Вспомогательные SVG ===
-  function svgBowl() {
-    return `<svg viewBox="0 0 60 30" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="30" cy="26" rx="26" ry="3" fill="#8b5a2b" opacity="0.25"/>
-      <path d="M 6 12 Q 6 28 30 28 Q 54 28 54 12 Z" fill="#e0e0e0" stroke="#666" stroke-width="2"/>
-      <ellipse cx="30" cy="12" rx="24" ry="5" fill="#f4a460" stroke="#666" stroke-width="2"/>
-      <ellipse cx="30" cy="12" rx="18" ry="3" fill="#c9843d" opacity="0.6"/>
-    </svg>`;
-  }
-
-  function svgBall() {
-    return `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-      <circle cx="12" cy="12" r="10" fill="#ff6b6b" stroke="#c92a2a" stroke-width="1.5"/>
-      <path d="M 4 8 Q 12 12 20 8" stroke="#fff" stroke-width="1.5" fill="none"/>
-      <path d="M 4 16 Q 12 12 20 16" stroke="#fff" stroke-width="1.5" fill="none"/>
-      <ellipse cx="8" cy="7" rx="2" ry="1" fill="#fff" opacity="0.5"/>
-    </svg>`;
-  }
-
-  function svgHouse() {
-    return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="40" cy="58" rx="38" ry="3" fill="rgba(0,0,0,0.15)"/>
-      <path d="M 4 60 L 4 24 L 40 4 L 76 24 L 76 60 Z" fill="#a0522d" stroke="#5d4037" stroke-width="2"/>
-      <path d="M 4 24 L 40 4 L 76 24" fill="none" stroke="#5d4037" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M 10 26 L 40 10 L 70 26" fill="none" stroke="#8b4513" stroke-width="1" opacity="0.5"/>
-      <circle cx="40" cy="44" r="11" fill="#2b2018"/>
-      <circle cx="40" cy="44" r="8" fill="#3a2820"/>
-      <path d="M 28 60 L 28 36 Q 28 28 40 28 Q 52 28 52 36 L 52 60" fill="none" stroke="#5d4037" stroke-width="2"/>
-    </svg>`;
-  }
-
-  function svgSofa() {
-    return `<svg viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">
-      <ellipse cx="40" cy="58" rx="36" ry="3" fill="rgba(0,0,0,0.15)"/>
-      <rect x="8" y="28" width="64" height="28" rx="4" fill="#c71585" stroke="#8b0e5f" stroke-width="2"/>
-      <rect x="8" y="16" width="64" height="16" rx="4" fill="#db3a8e" stroke="#8b0e5f" stroke-width="2"/>
-      <rect x="14" y="32" width="22" height="18" rx="3" fill="#f4a460" opacity="0.6"/>
-      <rect x="44" y="32" width="22" height="18" rx="3" fill="#f4a460" opacity="0.6"/>
-      <path d="M 14 32 Q 25 28 36 32" stroke="#8b0e5f" stroke-width="1" fill="none" opacity="0.5"/>
-      <path d="M 44 32 Q 55 28 66 32" stroke="#8b0e5f" stroke-width="1" fill="none" opacity="0.5"/>
-      <rect x="2" y="34" width="10" height="20" rx="3" fill="#db3a8e" stroke="#8b0e5f" stroke-width="2"/>
-      <rect x="68" y="34" width="10" height="20" rx="3" fill="#db3a8e" stroke="#8b0e5f" stroke-width="2"/>
-    </svg>`;
-  }
-
-  // === Загрузка/сохранение ===
+  // === Загрузка ===
   function loadPet() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -469,9 +353,7 @@
   }
 
   function savePet(pet) {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(pet));
-    } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pet)); } catch (e) {}
   }
 
   // === Создание зоны ===
@@ -488,201 +370,106 @@
       'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
     ].join(';');
 
-    // Будка/диван (сзади)
-    houseEl = document.createElement('div');
-    houseEl.style.cssText = [
-      'position: absolute', 'left: 0', 'top: 10px',
-      'width: 90px', 'height: 70px',
-      'pointer-events: none', 'opacity: 0.9', 'z-index: 1'
-    ].join(';');
-    houseEl.innerHTML = state.type === 'cat' ? svgSofa() : svgHouse();
-    zone.appendChild(houseEl);
-
-    // Миска
-    bowlEl = document.createElement('div');
-    bowlEl.style.cssText = [
-      'position: absolute', 'right: 15px', 'bottom: 5px',
-      'width: 60px', 'height: 30px',
-      'pointer-events: auto', 'cursor: pointer', 'z-index: 3',
-      'transition: transform 0.2s'
-    ].join(';');
-    bowlEl.innerHTML = svgBowl();
-    bowlEl.title = 'Покормить';
-    bowlEl.addEventListener('click', function () {
-      if (currentAction === 'sleep') return;
-      doAction('eat');
-    });
-    zone.appendChild(bowlEl);
-
-    // Мяч
-    ballEl = document.createElement('div');
-    ballEl.style.cssText = [
-      'position: absolute', 'left: 50%', 'bottom: 15px',
-      'width: 26px', 'height: 26px',
-      'pointer-events: auto', 'cursor: pointer',
-      'display: none', 'z-index: 3',
-      'transition: transform 0.15s ease-out'
-    ].join(';');
-    ballEl.innerHTML = svgBall();
-    ballEl.title = 'Поиграть';
-    ballEl.addEventListener('click', function () {
-      if (currentAction === 'sleep') return;
-      doAction('play');
-    });
-    zone.appendChild(ballEl);
-
-    // Питомец
     petRoot = document.createElement('div');
     petRoot.style.cssText = [
-      'position: absolute', 'left: 160px', 'bottom: 10px',
-      'width: 100px', 'height: 130px',
-      'pointer-events: auto', 'cursor: pointer',
-      'transition: left 2s ease-in-out',
-      'z-index: 2',
-      'transform-origin: center bottom'
+      'position: absolute', 'inset: 0',
+      'pointer-events: auto', 'cursor: pointer'
     ].join(';');
-    petRoot.innerHTML = state.type === 'cat' ? svgCat() : svgDog();
+    petRoot.innerHTML = state.type === 'cat' ? svgCatOnSofa() : svgDogInHouse();
     petRoot.title = state.name;
-    petRoot.addEventListener('click', onPetClick);
     zone.appendChild(petRoot);
-
-    // "Z z z"
-    bubbleEl = document.createElement('div');
-    bubbleEl.style.cssText = [
-      'position: absolute', 'left: 180px', 'bottom: 115px',
-      'font-size: 18px', 'font-weight: 700',
-      'color: #4a2a00', 'opacity: 0',
-      'transition: opacity 0.3s',
-      'pointer-events: none', 'z-index: 4',
-      'text-shadow: 0 1px 3px rgba(255,255,255,0.8)'
-    ].join(';');
-    bubbleEl.textContent = 'z z z';
-    zone.appendChild(bubbleEl);
 
     document.body.appendChild(zone);
 
-    zone.addEventListener('contextmenu', function (e) {
-      if (petRoot.contains(e.target) || e.target === houseEl || e.target === bowlEl || e.target === ballEl) {
-        e.preventDefault();
-        showPetMenu(e.clientX, e.clientY);
-      }
+    // Собираем глаза и голову для отслеживания курсора
+    eyes = petRoot.querySelectorAll('.kz-pet-pupil');
+    var head = petRoot.querySelector('#kz-pet-head');
+
+    // Слушаем движение мыши
+    document.addEventListener('mousemove', function (e) {
+      if (!head) return;
+      var rect = petRoot.getBoundingClientRect();
+      var headRect = head.getBoundingClientRect();
+
+      // Центр головы
+      var headCx = headRect.left + headRect.width / 2;
+      var headCy = headRect.top + headRect.height / 2;
+
+      // Расстояние до курсора (нормализованное -1..1)
+      var dx = (e.clientX - headCx) / (window.innerWidth / 2);
+      var dy = (e.clientY - headCy) / (window.innerHeight / 2);
+
+      // Ограничиваем ±1
+      dx = Math.max(-1, Math.min(1, dx));
+      dy = Math.max(-1, Math.min(1, dy));
+
+      // Голова: параллакс (сдвиг + лёгкий поворот)
+      var headDx = dx * 4;      // до 4px сдвиг
+      var headDy = dy * 3;      // до 3px сдвиг
+      var headRot = dx * 2.5;   // до 2.5° поворот
+      head.style.transform = 'translate(' + headDx + 'px, ' + headDy + 'px) rotate(' + headRot + 'deg)';
+
+      // Зрачки: бегают сильнее (до ±3px)
+      eyes.forEach(function (eye) {
+        eye.style.transform = 'translate(' + (dx * 3) + 'px, ' + (dy * 3) + 'px)';
+      });
     });
+
+    // Контекстное меню
+    petRoot.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      showPetMenu(e.clientX, e.clientY);
+    });
+
+    // Клик по питомцу — «погладить»
+    petRoot.addEventListener('click', onPetClick);
   }
 
-  // === Действия ===
-  function setStateClass(newClass) {
-    if (!petRoot) return;
-    petRoot.classList.remove('kz-pet-state-idle', 'kz-pet-state-walk', 'kz-pet-state-eat', 'kz-pet-state-play', 'kz-pet-state-sleep');
-    petRoot.classList.add('kz-pet-state-' + newClass);
-  }
-
+  // === Клик ===
   function onPetClick(e) {
-    e.stopPropagation();
-    if (currentAction === 'sleep') {
-      bubbleEl.style.opacity = '0';
-      doAction('idle');
-      return;
-    }
-    // Прыжок
-    var orig = petRoot.style.transform || '';
-    petRoot.style.transform = orig + ' translateY(-15px)';
-    setTimeout(function () { petRoot.style.transform = orig; }, 250);
+    // Лёгкий «подскок» головы
+    var head = petRoot.querySelector('#kz-pet-head');
+    if (!head) return;
+    var orig = head.style.transform || '';
+    head.style.transition = 'transform 0.15s ease-out';
+    head.style.transform = orig + ' scale(1.04)';
+    setTimeout(function () {
+      head.style.transform = orig;
+    }, 200);
+
+    // Сердечки
+    spawnHearts(e.clientX, e.clientY);
   }
 
-  function moveTo(targetX, callback) {
-    if (!petRoot) return;
-    targetX = Math.max(80, Math.min(260, targetX));
-    facing = targetX > petX ? 1 : -1;
-    petX = targetX;
-    petRoot.style.left = targetX + 'px';
-    // Отражаем питомца по направлению (scaleX)
-    var svg = petRoot.querySelector('.kz-pet-svg');
-    if (svg) svg.style.transform = facing === 1 ? 'scaleX(1)' : 'scaleX(-1)';
-    if (callback) {
-      clearTimeout(moveTimer);
-      moveTimer = setTimeout(callback, 2100);
-    }
-  }
-
-  function doAction(action, callback) {
-    if (!petRoot) return;
-    currentAction = action;
-    clearTimeout(actionTimer);
-
-    if (action === 'idle') {
-      setStateClass('idle');
-      ballEl.style.display = 'none';
-      bubbleEl.style.opacity = '0';
-      actionTimer = setTimeout(scheduleNext, 3000 + Math.random() * 4000);
-      if (callback) callback();
-    }
-
-    else if (action === 'walk') {
-      setStateClass('walk');
-      var targetX = 80 + Math.random() * 180;
-      moveTo(targetX, function () {
-        doAction('idle');
-      });
-    }
-
-    else if (action === 'eat') {
-      setStateClass('eat');
-      moveTo(240, function () {
-        actionTimer = setTimeout(function () {
-          doAction('idle');
-        }, 6000);
-      });
-    }
-
-    else if (action === 'play') {
-      setStateClass('play');
-      ballEl.style.display = 'block';
-      ballEl.style.left = (90 + Math.random() * 130) + 'px';
-      ballEl.style.bottom = (15 + Math.random() * 20) + 'px';
-      ballEl.style.transform = 'translateY(0)';
-
-      var ballX = parseInt(ballEl.style.left, 10) + 13;
-      moveTo(ballX - 50, function () {
-        // Пинает мяч
-        ballEl.style.transform = 'translateY(-30px) rotate(180deg)';
+  // === Сердечки при клике ===
+  function spawnHearts(x, y) {
+    for (var i = 0; i < 4; i++) {
+      (function (idx) {
         setTimeout(function () {
-          ballEl.style.transform = 'translateY(0) rotate(360deg)';
-        }, 300);
-        setTimeout(function () {
-          ballEl.style.transform = 'translateY(-25px) rotate(180deg)';
-          setTimeout(function () {
-            ballEl.style.transform = 'translateY(0) rotate(360deg)';
-          }, 300);
-        }, 700);
-        setTimeout(function () {
-          ballEl.style.display = 'none';
-          doAction('idle');
-        }, 3500);
-      });
-    }
-
-    else if (action === 'sleep') {
-      setStateClass('sleep');
-      moveTo(70, function () {
-        bubbleEl.style.opacity = '1';
-        actionTimer = setTimeout(function () {
-          bubbleEl.style.opacity = '0';
-          doAction('idle');
-        }, 20000 + Math.random() * 10000);
-      });
+          var heart = document.createElement('div');
+          heart.textContent = '❤️';
+          heart.style.cssText = [
+            'position: fixed',
+            'left: ' + (x - 10 + (Math.random() - 0.5) * 30) + 'px',
+            'top: ' + (y - 20) + 'px',
+            'font-size: ' + (12 + Math.random() * 8) + 'px',
+            'pointer-events: none',
+            'z-index: 99999',
+            'opacity: 1',
+            'transition: transform 1.2s ease-out, opacity 1.2s ease-out'
+          ].join(';');
+          document.body.appendChild(heart);
+          requestAnimationFrame(function () {
+            heart.style.transform = 'translate(' + ((Math.random() - 0.5) * 40) + 'px, -80px) scale(1.4)';
+            heart.style.opacity = '0';
+          });
+          setTimeout(function () { heart.remove(); }, 1300);
+        }, idx * 100);
+      })(i);
     }
   }
 
-  function scheduleNext() {
-    var r = Math.random();
-    if (r < 0.35) doAction('idle');
-    else if (r < 0.6) doAction('walk');
-    else if (r < 0.78) doAction('eat');
-    else if (r < 0.92) doAction('play');
-    else doAction('sleep');
-  }
-
-  // === Контекстное меню ===
+  // === Меню ===
   function showPetMenu(x, y) {
     var old = document.getElementById('kizamia-pet-menu');
     if (old) old.remove();
@@ -713,15 +500,6 @@
       menu.appendChild(btn);
     }
 
-    addItem('👋 Погладить', function () {
-      if (currentAction === 'sleep') {
-        bubbleEl.style.opacity = '0';
-        doAction('idle');
-        return;
-      }
-      onPetClick({ stopPropagation: function () {} });
-    });
-
     addItem('✏️ Переименовать', function () {
       var newName = prompt('Как зовут питомца?', state.name);
       if (newName && newName.trim()) {
@@ -734,9 +512,8 @@
     addItem('🔄 Сменить питомца', function () {
       state.type = state.type === 'cat' ? 'dog' : 'cat';
       savePet(state);
-      petRoot.innerHTML = state.type === 'cat' ? svgCat() : svgDog();
-      houseEl.innerHTML = state.type === 'cat' ? svgSofa() : svgHouse();
-      doAction('idle');
+      petRoot.innerHTML = state.type === 'cat' ? svgCatOnSofa() : svgDogInHouse();
+      eyes = petRoot.querySelectorAll('.kz-pet-pupil');
     });
 
     addItem('👁️ Убрать с экрана', function () {
@@ -766,7 +543,6 @@
     if (localStorage.getItem(STORAGE_KEY + '_hidden') === '1') return;
 
     buildZone();
-    doAction('idle');
 
     window.addEventListener('resize', function () {
       if (!zone) return;
