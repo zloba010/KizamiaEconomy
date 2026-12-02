@@ -1,8 +1,9 @@
-/* kizamia-economy/economy-pet.js — v3.3
+/* kizamia-economy/economy-pet.js — v3.4
  * Питомец в своей зоне. Собака выглядывает из будки, кошка лежит на диване.
  * Глаза следят за курсором, голова двигается с параллаксом, моргание.
  * У кошки: хвост двигается плавно и с малой амплитудой.
- * ИСПРАВЛЕНО: Тело собаки и кошки теперь абсолютно статично и не наклоняется вместе с головой.
+ * У собаки: добавлены передние лапы.
+ * ИСПРАВЛЕНО: Кот поднят ещё выше, теперь лежит прямо на подушке дивана.
  */
 (function (global) {
   'use strict';
@@ -73,7 +74,7 @@
     document.head.appendChild(style);
   }
 
-  // === SVG: СОБАКА В БУДКЕ ===
+  // === SVG: СОБАКА В БУДКЕ (с добавленными лапами) ===
   function svgDogInHouse() {
     return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="160" cy="212" rx="150" ry="6" fill="rgba(0,0,0,0.12)"/>
@@ -99,13 +100,28 @@
         </g>
       </g>
       
-      <!-- СТАТИЧНОЕ ТЕЛО/ШЕЯ (вне группы головы, не двигается) -->
+      <!-- СТАТИЧНОЕ ТЕЛО/ШЕЯ И ЛАПЫ (не двигаются) -->
       <g class="kz-pet-body-static">
+        <!-- Шея/плечи -->
         <ellipse cx="160" cy="185" rx="32" ry="20" fill="#daa520"/>
         <ellipse cx="160" cy="185" rx="32" ry="20" fill="none" stroke="#6b4c1a" stroke-width="2"/>
+        
+        <!-- ЛЕВАЯ ЛАПА -->
+        <ellipse cx="135" cy="202" rx="14" ry="9" fill="#daa520" stroke="#6b4c1a" stroke-width="2"/>
+        <!-- Подушечки на левой лапе -->
+        <ellipse cx="130" cy="204" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
+        <ellipse cx="136" cy="205" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
+        <ellipse cx="142" cy="204" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
+        
+        <!-- ПРАВАЯ ЛАПА -->
+        <ellipse cx="185" cy="202" rx="14" ry="9" fill="#daa520" stroke="#6b4c1a" stroke-width="2"/>
+        <!-- Подушечки на правой лапе -->
+        <ellipse cx="178" cy="204" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
+        <ellipse cx="184" cy="205" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
+        <ellipse cx="190" cy="204" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
       </g>
 
-      <!-- ПОДВИЖНАЯ ГОЛОВА (только эта группа получает трансформацию от JS) -->
+      <!-- ПОДВИЖНАЯ ГОЛОВА -->
       <g class="kz-pet-head" id="kz-pet-head">
         <g class="kz-pet-head-group">
           <g class="kz-pet-ear-left">
@@ -148,7 +164,7 @@
     </svg>`;
   }
 
-  // === SVG: КОШКА НА ДИВАНЕ ===
+  // === SVG: КОШКА НА ДИВАНЕ (поднята ещё на 8px выше) ===
   function svgCatOnSofa() {
     return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="160" cy="212" rx="150" ry="6" fill="rgba(0,0,0,0.12)"/>
@@ -171,65 +187,65 @@
         </g>
       </g>
 
-      <!-- СТАТИЧНОЕ ТЕЛО (вне группы головы, не двигается) -->
+      <!-- СТАТИЧНОЕ ТЕЛО (поднято ещё на 8px) -->
       <g class="kz-pet-body-static">
-        <ellipse cx="170" cy="143" rx="70" ry="32" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
-        <path d="M 130 128 Q 140 133 135 146" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        <path d="M 150 126 Q 160 131 155 144" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        <path d="M 180 126 Q 190 131 185 144" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        <path d="M 205 128 Q 215 133 210 146" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-        <ellipse cx="220" cy="168" rx="22" ry="10" fill="#e6a15c" stroke="#8b5a2b" stroke-width="2"/>
-        <ellipse cx="115" cy="166" rx="20" ry="9" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
-        <path d="M 105 166 L 125 166" stroke="#c9843d" stroke-width="1" opacity="0.5"/>
+        <ellipse cx="170" cy="135" rx="70" ry="32" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
+        <path d="M 130 120 Q 140 125 135 138" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 150 118 Q 160 123 155 136" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 180 118 Q 190 123 185 136" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 205 120 Q 215 125 210 138" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="220" cy="160" rx="22" ry="10" fill="#e6a15c" stroke="#8b5a2b" stroke-width="2"/>
+        <ellipse cx="115" cy="158" rx="20" ry="9" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
+        <path d="M 105 158 L 125 158" stroke="#c9843d" stroke-width="1" opacity="0.5"/>
       </g>
 
-      <!-- ХВОСТ (анимируется независимо через CSS, вне группы головы) -->
+      <!-- ХВОСТ (поднят на 8px) -->
       <g class="kz-pet-tail-sway">
-        <path d="M 230 148 Q 260 143 275 128 Q 285 113 275 103" stroke="#f4a460" stroke-width="8" fill="none" stroke-linecap="round"/>
-        <path d="M 230 148 Q 260 143 275 128 Q 285 113 275 103" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.4"/>
-        <circle cx="275" cy="103" r="5" fill="#e6a15c" stroke="#8b5a2b" stroke-width="1.5"/>
+        <path d="M 230 140 Q 260 135 275 120 Q 285 105 275 95" stroke="#f4a460" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path d="M 230 140 Q 260 135 275 120 Q 285 105 275 95" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.4"/>
+        <circle cx="275" cy="95" r="5" fill="#e6a15c" stroke="#8b5a2b" stroke-width="1.5"/>
       </g>
 
-      <!-- ПОДВИЖНАЯ ГОЛОВА (только эта группа получает трансформацию от JS) -->
+      <!-- ПОДВИЖНАЯ ГОЛОВА (поднята на 8px) -->
       <g class="kz-pet-head" id="kz-pet-head">
         <g class="kz-pet-head-group">
           <g class="kz-pet-ear-left">
-            <path d="M 90 108 L 80 76 L 110 100 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M 92 106 L 86 86 L 105 100 Z" fill="#fbd2a8" opacity="0.7"/>
+            <path d="M 90 100 L 80 68 L 110 92 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M 92 98 L 86 78 L 105 92 Z" fill="#fbd2a8" opacity="0.7"/>
           </g>
           <g class="kz-pet-ear-right">
-            <path d="M 140 108 L 150 76 L 120 100 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M 138 106 L 144 86 L 125 100 Z" fill="#fbd2a8" opacity="0.7"/>
+            <path d="M 140 100 L 150 68 L 120 92 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M 138 98 L 144 78 L 125 92 Z" fill="#fbd2a8" opacity="0.7"/>
           </g>
-          <ellipse cx="115" cy="133" rx="42" ry="36" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
-          <ellipse cx="115" cy="146" rx="26" ry="18" fill="#fbd2a8"/>
-          <path d="M 110 106 L 115 118 L 120 106" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M 90 118 Q 96 115 102 118" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-          <path d="M 128 118 Q 134 115 140 118" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <ellipse cx="115" cy="125" rx="42" ry="36" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
+          <ellipse cx="115" cy="138" rx="26" ry="18" fill="#fbd2a8"/>
+          <path d="M 110 98 L 115 110 L 120 98" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M 90 110 Q 96 107 102 110" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          <path d="M 128 110 Q 134 107 140 110" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
           <g class="kz-pet-eye-left">
-            <ellipse cx="100" cy="131" rx="8" ry="9" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
-            <ellipse class="kz-pet-pupil" cx="100" cy="131" rx="3" ry="7" fill="#1a1a1a"/>
-            <circle cx="98" cy="128" r="1.8" fill="#fff" opacity="0.95"/>
-            <circle cx="102" cy="134" r="0.8" fill="#fff" opacity="0.6"/>
-            <ellipse class="kz-pet-eyelid" cx="100" cy="131" rx="9" ry="10" fill="#f4a460"/>
+            <ellipse cx="100" cy="123" rx="8" ry="9" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
+            <ellipse class="kz-pet-pupil" cx="100" cy="123" rx="3" ry="7" fill="#1a1a1a"/>
+            <circle cx="98" cy="120" r="1.8" fill="#fff" opacity="0.95"/>
+            <circle cx="102" cy="126" r="0.8" fill="#fff" opacity="0.6"/>
+            <ellipse class="kz-pet-eyelid" cx="100" cy="123" rx="9" ry="10" fill="#f4a460"/>
           </g>
           <g class="kz-pet-eye-right">
-            <ellipse cx="130" cy="131" rx="8" ry="9" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
-            <ellipse class="kz-pet-pupil" cx="130" cy="131" rx="3" ry="7" fill="#1a1a1a"/>
-            <circle cx="128" cy="128" r="1.8" fill="#fff" opacity="0.95"/>
-            <circle cx="132" cy="134" r="0.8" fill="#fff" opacity="0.6"/>
-            <ellipse class="kz-pet-eyelid-b" cx="130" cy="131" rx="9" ry="10" fill="#f4a460"/>
+            <ellipse cx="130" cy="123" rx="8" ry="9" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
+            <ellipse class="kz-pet-pupil" cx="130" cy="123" rx="3" ry="7" fill="#1a1a1a"/>
+            <circle cx="128" cy="120" r="1.8" fill="#fff" opacity="0.95"/>
+            <circle cx="132" cy="126" r="0.8" fill="#fff" opacity="0.6"/>
+            <ellipse class="kz-pet-eyelid-b" cx="130" cy="123" rx="9" ry="10" fill="#f4a460"/>
           </g>
-          <ellipse cx="86" cy="144" rx="6" ry="3" fill="#f5a3a3" opacity="0.55"/>
-          <ellipse cx="144" cy="144" rx="6" ry="3" fill="#f5a3a3" opacity="0.55"/>
-          <path class="kz-pet-nose" d="M 110 148 L 120 148 L 115 152 Z" fill="#c9757d"/>
-          <path d="M 110 148 L 120 148 L 115 152 Z" fill="none" stroke="#8b5a2b" stroke-width="0.8"/>
-          <path d="M 115 152 Q 111 158 107 156" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-          <path d="M 115 152 Q 119 158 123 156" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-          <line x1="60" y1="145" x2="82" y2="147" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
-          <line x1="60" y1="153" x2="82" y2="151" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
-          <line x1="170" y1="145" x2="148" y2="147" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
-          <line x1="170" y1="153" x2="148" y2="151" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
+          <ellipse cx="86" cy="136" rx="6" ry="3" fill="#f5a3a3" opacity="0.55"/>
+          <ellipse cx="144" cy="136" rx="6" ry="3" fill="#f5a3a3" opacity="0.55"/>
+          <path class="kz-pet-nose" d="M 110 140 L 120 140 L 115 144 Z" fill="#c9757d"/>
+          <path d="M 110 140 L 120 140 L 115 144 Z" fill="none" stroke="#8b5a2b" stroke-width="0.8"/>
+          <path d="M 115 144 Q 111 150 107 148" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M 115 144 Q 119 150 123 148" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <line x1="60" y1="137" x2="82" y2="139" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="60" y1="145" x2="82" y2="143" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="170" y1="137" x2="148" y2="139" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
+          <line x1="170" y1="145" x2="148" y2="143" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
         </g>
       </g>
     </svg>`;
@@ -277,7 +293,6 @@
     zone.appendChild(petRoot);
     document.body.appendChild(zone);
 
-    // === Обработчик движения мыши ===
     mouseMoveHandler = function (e) {
       var currentHead = petRoot.querySelector('#kz-pet-head');
       if (!currentHead) return;
@@ -296,7 +311,6 @@
       var headDy = dy * 3;
       var headRot = dx * 2.5;
       
-      // Трансформация применяется ТОЛЬКО к группе головы (#kz-pet-head)
       currentHead.style.transform = 'translate(' + headDx + 'px, ' + headDy + 'px) rotate(' + headRot + 'deg)';
 
       var currentEyes = petRoot.querySelectorAll('.kz-pet-pupil');
