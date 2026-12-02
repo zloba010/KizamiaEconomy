@@ -1,8 +1,8 @@
-/* kizamia-economy/economy-pet.js — v3.2
+/* kizamia-economy/economy-pet.js — v3.3
  * Питомец в своей зоне. Собака выглядывает из будки, кошка лежит на диване.
  * Глаза следят за курсором, голова двигается с параллаксом, моргание.
- * У кошки: хвост двигается плавно и с малой амплитудой. Тело статично (лежит).
- * Исправлено позиционирование кошки (теперь лежит НА диване, а не левитирует).
+ * У кошки: хвост двигается плавно и с малой амплитудой.
+ * ИСПРАВЛЕНО: Тело собаки и кошки теперь абсолютно статично и не наклоняется вместе с головой.
  */
 (function (global) {
   'use strict';
@@ -20,7 +20,7 @@
   var state = null;
   var zone = null;
   var petRoot = null;
-  var mouseMoveHandler = null; // Для корректного удаления слушателя
+  var mouseMoveHandler = null;
 
   // === Стили (вставляются один раз) ===
   var STYLES_ID = 'kizamia-pet-styles-v3';
@@ -98,9 +98,15 @@
           <path d="M -8 0 Q -8 -4 -4 -4 Q 0 -4 0 0 Q 0 -4 4 -4 Q 8 -4 8 0 Q 8 2 4 2 L -4 2 Q -8 2 -8 0 Z" fill="#f5e6c8" stroke="#a68013" stroke-width="0.8"/>
         </g>
       </g>
-      <g class="kz-pet-head" id="kz-pet-head">
+      
+      <!-- СТАТИЧНОЕ ТЕЛО/ШЕЯ (вне группы головы, не двигается) -->
+      <g class="kz-pet-body-static">
         <ellipse cx="160" cy="185" rx="32" ry="20" fill="#daa520"/>
         <ellipse cx="160" cy="185" rx="32" ry="20" fill="none" stroke="#6b4c1a" stroke-width="2"/>
+      </g>
+
+      <!-- ПОДВИЖНАЯ ГОЛОВА (только эта группа получает трансформацию от JS) -->
+      <g class="kz-pet-head" id="kz-pet-head">
         <g class="kz-pet-head-group">
           <g class="kz-pet-ear-left">
             <path d="M 128 135 Q 115 145 118 168 Q 120 178 128 175 Q 131 165 130 145 Z" fill="#a68013" stroke="#6b4c1a" stroke-width="2" stroke-linejoin="round"/>
@@ -142,7 +148,7 @@
     </svg>`;
   }
 
-  // === SVG: КОШКА НА ДИВАНЕ (поднята на 12px вверх, убрано дыхание тела) ===
+  // === SVG: КОШКА НА ДИВАНЕ ===
   function svgCatOnSofa() {
     return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="160" cy="212" rx="150" ry="6" fill="rgba(0,0,0,0.12)"/>
@@ -164,27 +170,28 @@
           <path d="M -6 -1 L 4 -1 L 8 -3 L 8 1 L 4 -1 Z" fill="#7fb8d6" stroke="#4a7a99" stroke-width="0.6"/>
         </g>
       </g>
+
+      <!-- СТАТИЧНОЕ ТЕЛО (вне группы головы, не двигается) -->
+      <g class="kz-pet-body-static">
+        <ellipse cx="170" cy="143" rx="70" ry="32" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
+        <path d="M 130 128 Q 140 133 135 146" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 150 126 Q 160 131 155 144" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 180 126 Q 190 131 185 144" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <path d="M 205 128 Q 215 133 210 146" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+        <ellipse cx="220" cy="168" rx="22" ry="10" fill="#e6a15c" stroke="#8b5a2b" stroke-width="2"/>
+        <ellipse cx="115" cy="166" rx="20" ry="9" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
+        <path d="M 105 166 L 125 166" stroke="#c9843d" stroke-width="1" opacity="0.5"/>
+      </g>
+
+      <!-- ХВОСТ (анимируется независимо через CSS, вне группы головы) -->
+      <g class="kz-pet-tail-sway">
+        <path d="M 230 148 Q 260 143 275 128 Q 285 113 275 103" stroke="#f4a460" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <path d="M 230 148 Q 260 143 275 128 Q 285 113 275 103" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.4"/>
+        <circle cx="275" cy="103" r="5" fill="#e6a15c" stroke="#8b5a2b" stroke-width="1.5"/>
+      </g>
+
+      <!-- ПОДВИЖНАЯ ГОЛОВА (только эта группа получает трансформацию от JS) -->
       <g class="kz-pet-head" id="kz-pet-head">
-        <!-- Тело (статичное, без анимации дыхания, поднято выше) -->
-        <g>
-          <ellipse cx="170" cy="143" rx="70" ry="32" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
-          <path d="M 130 128 Q 140 133 135 146" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <path d="M 150 126 Q 160 131 155 144" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <path d="M 180 126 Q 190 131 185 144" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <path d="M 205 128 Q 215 133 210 146" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-          <ellipse cx="220" cy="168" rx="22" ry="10" fill="#e6a15c" stroke="#8b5a2b" stroke-width="2"/>
-          <ellipse cx="115" cy="166" rx="20" ry="9" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
-          <path d="M 105 166 L 125 166" stroke="#c9843d" stroke-width="1" opacity="0.5"/>
-        </g>
-
-        <!-- ХВОСТ -->
-        <g class="kz-pet-tail-sway">
-          <path d="M 230 148 Q 260 143 275 128 Q 285 113 275 103" stroke="#f4a460" stroke-width="8" fill="none" stroke-linecap="round"/>
-          <path d="M 230 148 Q 260 143 275 128 Q 285 113 275 103" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.4"/>
-          <circle cx="275" cy="103" r="5" fill="#e6a15c" stroke="#8b5a2b" stroke-width="1.5"/>
-        </g>
-
-        <!-- ГОЛОВА (поднята вместе с телом) -->
         <g class="kz-pet-head-group">
           <g class="kz-pet-ear-left">
             <path d="M 90 108 L 80 76 L 110 100 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
@@ -270,8 +277,7 @@
     zone.appendChild(petRoot);
     document.body.appendChild(zone);
 
-    // === Обработчик вынесен в переменную для предотвращения утечек памяти ===
-    // === Элементы запрашиваются динамически, чтобы параллакс не ломался после смены питомца ===
+    // === Обработчик движения мыши ===
     mouseMoveHandler = function (e) {
       var currentHead = petRoot.querySelector('#kz-pet-head');
       if (!currentHead) return;
@@ -290,6 +296,7 @@
       var headDy = dy * 3;
       var headRot = dx * 2.5;
       
+      // Трансформация применяется ТОЛЬКО к группе головы (#kz-pet-head)
       currentHead.style.transform = 'translate(' + headDx + 'px, ' + headDy + 'px) rotate(' + headRot + 'deg)';
 
       var currentEyes = petRoot.querySelectorAll('.kz-pet-pupil');
@@ -417,7 +424,6 @@
   function init() {
     state = loadPet();
     
-    // Если предмет есть, но это первый запуск, создаём питомца по умолчанию
     if (!state) {
       state = { type: 'cat', name: 'Барсик' };
       savePet(state);
