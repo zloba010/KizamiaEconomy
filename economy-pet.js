@@ -518,7 +518,7 @@
     ballEl = document.createElement('div');
     ballEl.style.cssText = [
       'position: absolute', 'left: 50%', 'bottom: 15px',
-      'width: 26px', 'height': 26px',
+      'width: 26px', 'height: 26px',
       'pointer-events: auto', 'cursor: pointer',
       'display: none', 'z-index: 3',
       'transition: transform 0.15s ease-out'
