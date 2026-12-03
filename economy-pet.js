@@ -1,4 +1,7 @@
-/* kizamia-economy/economy-pet.js — v3.7  */
+/* kizamia-economy/economy-pet.js — v3.8
+ * Питомец в своей зоне. Собака выглядывает из будки, кошка лежит на диване.
+ * v3.8: Кошечке сделаны висячие ушки и более милая мордочка.
+ */
 (function (global) {
   'use strict';
 
@@ -67,7 +70,7 @@
       .kz-pet-head { transition: transform 0.15s ease-out; transform-origin: 50% 90%; }
       .kz-pet-ear-left { animation: kz-ear-twitch 6s ease-in-out infinite; transform-origin: 60% 90%; }
       .kz-pet-ear-right { animation: kz-ear-twitch 6s ease-in-out infinite 3s; transform-origin: 40% 90%; }
-      @keyframes kz-ear-twitch { 0%, 88%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-6deg); } 94% { transform: rotate(3deg); } }
+      @keyframes kz-ear-twitch { 0%, 88%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-4deg); } 94% { transform: rotate(2deg); } }
       .kz-pet-nose { animation: kz-nose-twitch 2s ease-in-out infinite; }
       @keyframes kz-nose-twitch { 0%, 85%, 100% { transform: translateY(0); } 90% { transform: translateY(-0.5px); } }
     `;
@@ -190,39 +193,54 @@
       </g>
       <g class="kz-pet-head" id="kz-pet-head">
         <g class="kz-pet-head-group">
+          <!-- ВИСЯЧИЕ УШКИ -->
           <g class="kz-pet-ear-left">
-            <path d="M 90 100 L 80 68 L 110 92 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M 92 98 L 86 78 L 105 92 Z" fill="#fbd2a8" opacity="0.7"/>
+            <path d="M 88 108 Q 78 115 75 128 Q 73 138 78 142 Q 85 140 88 132 Q 90 120 92 112 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M 86 112 Q 80 118 78 128 Q 77 134 80 138" fill="#fbd2a8" opacity="0.7"/>
           </g>
           <g class="kz-pet-ear-right">
-            <path d="M 140 100 L 150 68 L 120 92 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M 138 98 L 144 78 L 125 92 Z" fill="#fbd2a8" opacity="0.7"/>
+            <path d="M 142 108 Q 152 115 155 128 Q 157 138 152 142 Q 145 140 142 132 Q 140 120 138 112 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M 144 112 Q 150 118 152 128 Q 153 134 150 138" fill="#fbd2a8" opacity="0.7"/>
           </g>
-          <ellipse cx="115" cy="125" rx="42" ry="36" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
-          <ellipse cx="115" cy="138" rx="26" ry="18" fill="#fbd2a8"/>
-          <path d="M 110 98 L 115 110 L 120 98" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M 90 110 Q 96 107 102 110" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
-          <path d="M 128 110 Q 134 107 140 110" stroke="#8b5a2b" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+          
+          <!-- ГОЛОВА (более округлая) -->
+          <ellipse cx="115" cy="125" rx="42" ry="38" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
+          <ellipse cx="115" cy="138" rx="28" ry="20" fill="#fbd2a8"/>
+          
+          <!-- Полоска на лбу (более мягкая) -->
+          <path d="M 110 98 Q 115 105 120 98" stroke="#c9843d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          
+          <!-- УБРАНЫ БРОВИ для более милого выражения -->
+          
+          <!-- БОЛЬШИЕ ГЛАЗА -->
           <g class="kz-pet-eye-left">
-            <ellipse cx="100" cy="123" rx="8" ry="9" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
-            <ellipse class="kz-pet-pupil" cx="100" cy="123" rx="3" ry="7" fill="#1a1a1a"/>
-            <circle cx="98" cy="120" r="1.8" fill="#fff" opacity="0.95"/>
-            <circle cx="102" cy="126" r="0.8" fill="#fff" opacity="0.6"/>
-            <ellipse class="kz-pet-eyelid" cx="100" cy="123" rx="9" ry="10" fill="#f4a460"/>
+            <ellipse cx="100" cy="123" rx="9" ry="10" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
+            <ellipse class="kz-pet-pupil" cx="100" cy="123" rx="3.5" ry="8" fill="#1a1a1a"/>
+            <circle cx="98" cy="120" r="2" fill="#fff" opacity="0.95"/>
+            <circle cx="102" cy="126" r="1" fill="#fff" opacity="0.6"/>
+            <ellipse class="kz-pet-eyelid" cx="100" cy="123" rx="10" ry="11" fill="#f4a460"/>
           </g>
           <g class="kz-pet-eye-right">
-            <ellipse cx="130" cy="123" rx="8" ry="9" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
-            <ellipse class="kz-pet-pupil" cx="130" cy="123" rx="3" ry="7" fill="#1a1a1a"/>
-            <circle cx="128" cy="120" r="1.8" fill="#fff" opacity="0.95"/>
-            <circle cx="132" cy="126" r="0.8" fill="#fff" opacity="0.6"/>
-            <ellipse class="kz-pet-eyelid-b" cx="130" cy="123" rx="9" ry="10" fill="#f4a460"/>
+            <ellipse cx="130" cy="123" rx="9" ry="10" fill="#7dc242" stroke="#2b2018" stroke-width="1.5"/>
+            <ellipse class="kz-pet-pupil" cx="130" cy="123" rx="3.5" ry="8" fill="#1a1a1a"/>
+            <circle cx="128" cy="120" r="2" fill="#fff" opacity="0.95"/>
+            <circle cx="132" cy="126" r="1" fill="#fff" opacity="0.6"/>
+            <ellipse class="kz-pet-eyelid-b" cx="130" cy="123" rx="10" ry="11" fill="#f4a460"/>
           </g>
-          <ellipse cx="86" cy="136" rx="6" ry="3" fill="#f5a3a3" opacity="0.55"/>
-          <ellipse cx="144" cy="136" rx="6" ry="3" fill="#f5a3a3" opacity="0.55"/>
-          <path class="kz-pet-nose" d="M 110 140 L 120 140 L 115 144 Z" fill="#c9757d"/>
-          <path d="M 110 140 L 120 140 L 115 144 Z" fill="none" stroke="#8b5a2b" stroke-width="0.8"/>
-          <path d="M 115 144 Q 111 150 107 148" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-          <path d="M 115 144 Q 119 150 123 148" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          
+          <!-- БОЛЬШЕ РУМЯНЦА -->
+          <ellipse cx="84" cy="136" rx="7" ry="4" fill="#f5a3a3" opacity="0.6"/>
+          <ellipse cx="146" cy="136" rx="7" ry="4" fill="#f5a3a3" opacity="0.6"/>
+          
+          <!-- МАЛЕНЬКИЙ НОСИК -->
+          <path class="kz-pet-nose" d="M 111 140 L 119 140 L 115 143 Z" fill="#c9757d"/>
+          <path d="M 111 140 L 119 140 L 115 143 Z" fill="none" stroke="#8b5a2b" stroke-width="0.8"/>
+          
+          <!-- УЛЫБКА (уголки рта приподняты) -->
+          <path d="M 115 143 Q 111 148 108 147" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M 115 143 Q 119 148 122 147" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          
+          <!-- УСЫ -->
           <line x1="60" y1="137" x2="82" y2="139" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
           <line x1="60" y1="145" x2="82" y2="143" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
           <line x1="170" y1="137" x2="148" y2="139" stroke="#8b5a2b" stroke-width="1.2" stroke-linecap="round"/>
@@ -251,8 +269,6 @@
     zone = document.createElement('div');
     zone.id = 'kizamia-pet-zone';
     
-    // === ИЗМЕНЕНО: Уменьшены размеры контейнера с 320x220 до 260x180 ===
-    // Браузер автоматически масштабирует SVG (viewBox="0 0 320 220") под этот размер.
     zone.style.cssText = [
       'position: fixed', 'left: 16px', 'bottom: 16px',
       'width: 260px', 'height: 180px', 
@@ -273,7 +289,6 @@
       if (!currentHead) return;
       var rect = petRoot.getBoundingClientRect();
       
-      // Эти расчёты автоматически адаптируются под новый размер (260x180)
       var headCx = rect.left + rect.width * 0.5;
       var headCy = rect.top + rect.height * 0.6;
       var dx = Math.max(-1, Math.min(1, (e.clientX - headCx) / (window.innerWidth / 2)));
