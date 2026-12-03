@@ -214,10 +214,6 @@
             <ellipse class="kz-pet-eyelid-b" cx="178" cy="147" rx="9" ry="10" fill="#d7a86e"/>
           </g>
 
-          <!-- Румянец -->
-          <ellipse cx="128" cy="160" rx="5" ry="3" fill="#ff1744" opacity="0.28"/>
-          <ellipse cx="192" cy="160" rx="5" ry="3" fill="#ff1744" opacity="0.28"/>
-
           <!-- Нос -->
           <ellipse class="kz-pet-nose" cx="160" cy="165" rx="8" ry="6" fill="#3e2723"/>
           <ellipse cx="158" cy="163" rx="1.8" ry="1" fill="#f4ebd9" opacity="0.5"/>
@@ -226,8 +222,6 @@
           <path d="M 160 172 Q 155 178 148 176" stroke="#3e2723" stroke-width="1.3" fill="none" stroke-linecap="round"/>
           <path d="M 160 172 Q 165 178 172 176" stroke="#3e2723" stroke-width="1.3" fill="none" stroke-linecap="round"/>
 
-          <!-- Язычок -->
-          <ellipse cx="160" cy="180" rx="4.5" ry="3" fill="#ff1744" opacity="0.7"/>
         </g>
       </g>
     </svg>`;
