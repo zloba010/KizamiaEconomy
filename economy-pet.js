@@ -1,4 +1,4 @@
-/* kizamia-economy/economy-pet.js — v3.9 */
+/* kizamia-economy/economy-pet.js — v3.10 */
 (function (global) {
   'use strict';
 
@@ -67,7 +67,7 @@
       .kz-pet-head { transition: transform 0.15s ease-out; transform-origin: 50% 90%; }
       .kz-pet-ear-left { animation: kz-ear-twitch 6s ease-in-out infinite; transform-origin: 60% 90%; }
       .kz-pet-ear-right { animation: kz-ear-twitch 6s ease-in-out infinite 3s; transform-origin: 40% 90%; }
-      @keyframes kz-ear-twitch { 0%, 88%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-4deg); } 94% { transform: rotate(2deg); } }
+      @keyframes kz-ear-twitch { 0%, 88%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-3deg); } 94% { transform: rotate(1.5deg); } }
       .kz-pet-nose { animation: kz-nose-twitch 2s ease-in-out infinite; }
       @keyframes kz-nose-twitch { 0%, 85%, 100% { transform: translateY(0); } 90% { transform: translateY(-0.5px); } }
     `;
@@ -194,14 +194,14 @@
           <ellipse cx="115" cy="125" rx="42" ry="38" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
           <ellipse cx="115" cy="138" rx="28" ry="20" fill="#fbd2a8"/>
           
-          <!-- ПОТОМ УШКИ (поверх головы) -->
+          <!-- МАЛЕНЬКИЕ ВИСЯЧИЕ УШКИ (как у шотландской вислоухой) -->
           <g class="kz-pet-ear-left">
-            <path d="M 85 105 Q 72 112 68 128 Q 65 142 72 148 Q 82 145 86 135 Q 89 122 90 110 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M 83 110 Q 75 118 72 130 Q 70 138 74 143" fill="#fbd2a8" opacity="0.7"/>
+            <path d="M 88 108 Q 82 112 80 118 Q 79 122 82 124 Q 86 122 88 118 Q 89 114 89 110 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M 86 110 Q 83 113 82 117 Q 81 120 83 121" fill="#fbd2a8" opacity="0.6"/>
           </g>
           <g class="kz-pet-ear-right">
-            <path d="M 145 105 Q 158 112 162 128 Q 165 142 158 148 Q 148 145 144 135 Q 141 122 140 110 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M 147 110 Q 155 118 158 130 Q 160 138 156 143" fill="#fbd2a8" opacity="0.7"/>
+            <path d="M 142 108 Q 148 112 150 118 Q 151 122 148 124 Q 144 122 142 118 Q 141 114 141 110 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M 144 110 Q 147 113 148 117 Q 149 120 147 121" fill="#fbd2a8" opacity="0.6"/>
           </g>
           
           <!-- Полоска на лбу -->
