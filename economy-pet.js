@@ -1,4 +1,4 @@
-/* kizamia-economy/economy-pet.js — v3.10 */
+/* kizamia-economy/economy-pet.js — v3.11 */
 (function (global) {
   'use strict';
 
@@ -65,9 +65,9 @@
       .kz-pet-tail-sway { animation: kz-tail-sway 4.5s ease-in-out infinite; transform-origin: 25% 80%; }
       @keyframes kz-tail-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
       .kz-pet-head { transition: transform 0.15s ease-out; transform-origin: 50% 90%; }
-      .kz-pet-ear-left { animation: kz-ear-twitch 6s ease-in-out infinite; transform-origin: 60% 90%; }
-      .kz-pet-ear-right { animation: kz-ear-twitch 6s ease-in-out infinite 3s; transform-origin: 40% 90%; }
-      @keyframes kz-ear-twitch { 0%, 88%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-3deg); } 94% { transform: rotate(1.5deg); } }
+      .kz-pet-ear-left { animation: kz-ear-twitch 6s ease-in-out infinite; transform-origin: 50% 100%; }
+      .kz-pet-ear-right { animation: kz-ear-twitch 6s ease-in-out infinite 3s; transform-origin: 50% 100%; }
+      @keyframes kz-ear-twitch { 0%, 88%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-2deg); } 94% { transform: rotate(1deg); } }
       .kz-pet-nose { animation: kz-nose-twitch 2s ease-in-out infinite; }
       @keyframes kz-nose-twitch { 0%, 85%, 100% { transform: translateY(0); } 90% { transform: translateY(-0.5px); } }
     `;
@@ -194,14 +194,22 @@
           <ellipse cx="115" cy="125" rx="42" ry="38" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
           <ellipse cx="115" cy="138" rx="28" ry="20" fill="#fbd2a8"/>
           
-          <!-- МАЛЕНЬКИЕ ВИСЯЧИЕ УШКИ (как у шотландской вислоухой) -->
+          <!-- ВИСЯЧИЕ УШКИ (прижаты к голове, сложены вперёд как у шотландской вислоухой) -->
           <g class="kz-pet-ear-left">
-            <path d="M 88 108 Q 82 112 80 118 Q 79 122 82 124 Q 86 122 88 118 Q 89 114 89 110 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M 86 110 Q 83 113 82 117 Q 81 120 83 121" fill="#fbd2a8" opacity="0.6"/>
+            <!-- Основание ушка на макушке -->
+            <path d="M 95 95 Q 85 92 78 98 Q 72 105 75 112 Q 78 115 85 112 Q 90 108 92 102 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
+            <!-- Внутренняя часть ушка (более светлая) -->
+            <path d="M 90 98 Q 83 96 78 101 Q 75 106 77 110 Q 80 111 84 108 Q 88 105 89 101 Z" fill="#fbd2a8" opacity="0.7"/>
+            <!-- Складка ушка -->
+            <path d="M 88 100 Q 82 102 79 107" stroke="#c9843d" stroke-width="1" fill="none" opacity="0.5"/>
           </g>
           <g class="kz-pet-ear-right">
-            <path d="M 142 108 Q 148 112 150 118 Q 151 122 148 124 Q 144 122 142 118 Q 141 114 141 110 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
-            <path d="M 144 110 Q 147 113 148 117 Q 149 120 147 121" fill="#fbd2a8" opacity="0.6"/>
+            <!-- Основание ушка на макушке -->
+            <path d="M 135 95 Q 145 92 152 98 Q 158 105 155 112 Q 152 115 145 112 Q 140 108 138 102 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2" stroke-linejoin="round"/>
+            <!-- Внутренняя часть ушка (более светлая) -->
+            <path d="M 140 98 Q 147 96 152 101 Q 155 106 153 110 Q 150 111 146 108 Q 142 105 141 101 Z" fill="#fbd2a8" opacity="0.7"/>
+            <!-- Складка ушка -->
+            <path d="M 142 100 Q 148 102 151 107" stroke="#c9843d" stroke-width="1" fill="none" opacity="0.5"/>
           </g>
           
           <!-- Полоска на лбу -->
@@ -223,11 +231,11 @@
             <ellipse class="kz-pet-eyelid-b" cx="130" cy="123" rx="10" ry="11" fill="#f4a460"/>
           </g>
           
-          <!-- БОЛЬШЕ РУМЯНЦА -->
+          <!-- РУМЯНЕЦ -->
           <ellipse cx="84" cy="136" rx="7" ry="4" fill="#f5a3a3" opacity="0.6"/>
           <ellipse cx="146" cy="136" rx="7" ry="4" fill="#f5a3a3" opacity="0.6"/>
           
-          <!-- МАЛЕНЬКИЙ НОСИК -->
+          <!-- НОСИК -->
           <path class="kz-pet-nose" d="M 111 140 L 119 140 L 115 143 Z" fill="#c9757d"/>
           <path d="M 111 140 L 119 140 L 115 143 Z" fill="none" stroke="#8b5a2b" stroke-width="0.8"/>
           
