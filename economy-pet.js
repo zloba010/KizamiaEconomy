@@ -1,7 +1,4 @@
-/* kizamia-economy/economy-pet.js — v3.8
- * Питомец в своей зоне. Собака выглядывает из будки, кошка лежит на диване.
- * v3.8: Кошечке сделаны висячие ушки и более милая мордочка.
- */
+/* kizamia-economy/economy-pet.js — v3.9 */
 (function (global) {
   'use strict';
 
@@ -193,24 +190,22 @@
       </g>
       <g class="kz-pet-head" id="kz-pet-head">
         <g class="kz-pet-head-group">
-          <!-- ВИСЯЧИЕ УШКИ -->
-          <g class="kz-pet-ear-left">
-            <path d="M 88 108 Q 78 115 75 128 Q 73 138 78 142 Q 85 140 88 132 Q 90 120 92 112 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M 86 112 Q 80 118 78 128 Q 77 134 80 138" fill="#fbd2a8" opacity="0.7"/>
-          </g>
-          <g class="kz-pet-ear-right">
-            <path d="M 142 108 Q 152 115 155 128 Q 157 138 152 142 Q 145 140 142 132 Q 140 120 138 112 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
-            <path d="M 144 112 Q 150 118 152 128 Q 153 134 150 138" fill="#fbd2a8" opacity="0.7"/>
-          </g>
-          
-          <!-- ГОЛОВА (более округлая) -->
+          <!-- СНАЧАЛА ГОЛОВА -->
           <ellipse cx="115" cy="125" rx="42" ry="38" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
           <ellipse cx="115" cy="138" rx="28" ry="20" fill="#fbd2a8"/>
           
-          <!-- Полоска на лбу (более мягкая) -->
-          <path d="M 110 98 Q 115 105 120 98" stroke="#c9843d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- ПОТОМ УШКИ (поверх головы) -->
+          <g class="kz-pet-ear-left">
+            <path d="M 85 105 Q 72 112 68 128 Q 65 142 72 148 Q 82 145 86 135 Q 89 122 90 110 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M 83 110 Q 75 118 72 130 Q 70 138 74 143" fill="#fbd2a8" opacity="0.7"/>
+          </g>
+          <g class="kz-pet-ear-right">
+            <path d="M 145 105 Q 158 112 162 128 Q 165 142 158 148 Q 148 145 144 135 Q 141 122 140 110 Z" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5" stroke-linejoin="round"/>
+            <path d="M 147 110 Q 155 118 158 130 Q 160 138 156 143" fill="#fbd2a8" opacity="0.7"/>
+          </g>
           
-          <!-- УБРАНЫ БРОВИ для более милого выражения -->
+          <!-- Полоска на лбу -->
+          <path d="M 110 98 Q 115 105 120 98" stroke="#c9843d" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
           
           <!-- БОЛЬШИЕ ГЛАЗА -->
           <g class="kz-pet-eye-left">
@@ -236,7 +231,7 @@
           <path class="kz-pet-nose" d="M 111 140 L 119 140 L 115 143 Z" fill="#c9757d"/>
           <path d="M 111 140 L 119 140 L 115 143 Z" fill="none" stroke="#8b5a2b" stroke-width="0.8"/>
           
-          <!-- УЛЫБКА (уголки рта приподняты) -->
+          <!-- УЛЫБКА -->
           <path d="M 115 143 Q 111 148 108 147" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
           <path d="M 115 143 Q 119 148 122 147" stroke="#8b5a2b" stroke-width="1.8" fill="none" stroke-linecap="round"/>
           
