@@ -1,10 +1,4 @@
-/* kizamia-economy/economy-pet.js — v3.4
- * Питомец в своей зоне. Собака выглядывает из будки, кошка лежит на диване.
- * Глаза следят за курсором, голова двигается с параллаксом, моргание.
- * У кошки: хвост двигается плавно и с малой амплитудой.
- * У собаки: добавлены передние лапы.
- * ИСПРАВЛЕНО: Кот поднят ещё выше, теперь лежит прямо на подушке дивана.
- */
+/* kizamia-economy/economy-pet.js — v3.7  */
 (function (global) {
   'use strict';
 
@@ -17,13 +11,47 @@
   if (window.innerWidth < 768) return;
 
   var STORAGE_KEY = 'kizamia_pet_v1';
+  var TT_STORAGE_KEY = STORAGE_KEY + '_troubletab';
 
   var state = null;
   var zone = null;
   var petRoot = null;
   var mouseMoveHandler = null;
 
-  // === Стили (вставляются один раз) ===
+  function isTroubleTab() {
+    if (global.KIZAMIA_PAGE === 'troubletab') return true;
+    var de = document.documentElement, b = document.body;
+    if (de && de.dataset && de.dataset.page === 'troubletab') return true;
+    if (b && (b.classList.contains('troubletab') || b.id === 'troubletab')) return true;
+    return /troubletab/i.test(location.pathname + location.hash + location.search);
+  }
+
+  function isTroubleTabVisible() {
+    try { return localStorage.getItem(TT_STORAGE_KEY) !== '0'; } catch (e) { return true; }
+  }
+
+  function destroyZone() {
+    if (mouseMoveHandler) {
+      document.removeEventListener('mousemove', mouseMoveHandler);
+      mouseMoveHandler = null;
+    }
+    if (zone) { zone.remove(); zone = null; }
+    petRoot = null;
+  }
+
+  function applyVisibility() {
+    var isHidden = false;
+    try { isHidden = localStorage.getItem(STORAGE_KEY + '_hidden') === '1'; } catch (e) {}
+    var shouldHide = isHidden || (isTroubleTab() && !isTroubleTabVisible());
+
+    if (shouldHide) {
+      destroyZone();
+    } else {
+      if (!zone) buildZone();
+      else zone.style.display = window.innerWidth < 768 ? 'none' : 'block';
+    }
+  }
+
   var STYLES_ID = 'kizamia-pet-styles-v3';
   function injectStyles() {
     if (document.getElementById(STYLES_ID)) return;
@@ -31,50 +59,21 @@
     style.id = STYLES_ID;
     style.textContent = `
       .kz-pet-svg { width: 100%; height: 100%; display: block; overflow: visible; }
-
-      /* === Моргание === */
       .kz-pet-eyelid { transform-origin: center; transform: scaleY(0); animation: kz-blink 4.5s ease-in-out infinite; }
       .kz-pet-eyelid-b { transform-origin: center; transform: scaleY(0); animation: kz-blink 4.5s ease-in-out infinite 0.1s; }
-      @keyframes kz-blink {
-        0%, 90%, 100% { transform: scaleY(0); }
-        93% { transform: scaleY(1); }
-        95% { transform: scaleY(1); }
-        97% { transform: scaleY(0); }
-      }
-
-      /* === Хвост кошки (замедлен и уменьшена амплитуда) === */
-      .kz-pet-tail-sway { 
-        animation: kz-tail-sway 4.5s ease-in-out infinite; 
-        transform-origin: 25% 80%; 
-      }
-      @keyframes kz-tail-sway {
-        0%, 100% { transform: rotate(-2deg); }
-        50% { transform: rotate(3deg); }
-      }
-
-      /* === Голова: плавный параллакс === */
+      @keyframes kz-blink { 0%, 90%, 100% { transform: scaleY(0); } 93% { transform: scaleY(1); } 95% { transform: scaleY(1); } 97% { transform: scaleY(0); } }
+      .kz-pet-tail-sway { animation: kz-tail-sway 4.5s ease-in-out infinite; transform-origin: 25% 80%; }
+      @keyframes kz-tail-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg); } }
       .kz-pet-head { transition: transform 0.15s ease-out; transform-origin: 50% 90%; }
-
-      /* === Уши дёргаются === */
       .kz-pet-ear-left { animation: kz-ear-twitch 6s ease-in-out infinite; transform-origin: 60% 90%; }
       .kz-pet-ear-right { animation: kz-ear-twitch 6s ease-in-out infinite 3s; transform-origin: 40% 90%; }
-      @keyframes kz-ear-twitch {
-        0%, 88%, 100% { transform: rotate(0deg); }
-        90% { transform: rotate(-6deg); }
-        94% { transform: rotate(3deg); }
-      }
-
-      /* === Нос сопит === */
+      @keyframes kz-ear-twitch { 0%, 88%, 100% { transform: rotate(0deg); } 90% { transform: rotate(-6deg); } 94% { transform: rotate(3deg); } }
       .kz-pet-nose { animation: kz-nose-twitch 2s ease-in-out infinite; }
-      @keyframes kz-nose-twitch {
-        0%, 85%, 100% { transform: translateY(0); }
-        90% { transform: translateY(-0.5px); }
-      }
+      @keyframes kz-nose-twitch { 0%, 85%, 100% { transform: translateY(0); } 90% { transform: translateY(-0.5px); } }
     `;
     document.head.appendChild(style);
   }
 
-  // === SVG: СОБАКА В БУДКЕ (с добавленными лапами) ===
   function svgDogInHouse() {
     return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="160" cy="212" rx="150" ry="6" fill="rgba(0,0,0,0.12)"/>
@@ -99,29 +98,18 @@
           <path d="M -8 0 Q -8 -4 -4 -4 Q 0 -4 0 0 Q 0 -4 4 -4 Q 8 -4 8 0 Q 8 2 4 2 L -4 2 Q -8 2 -8 0 Z" fill="#f5e6c8" stroke="#a68013" stroke-width="0.8"/>
         </g>
       </g>
-      
-      <!-- СТАТИЧНОЕ ТЕЛО/ШЕЯ И ЛАПЫ (не двигаются) -->
       <g class="kz-pet-body-static">
-        <!-- Шея/плечи -->
         <ellipse cx="160" cy="185" rx="32" ry="20" fill="#daa520"/>
         <ellipse cx="160" cy="185" rx="32" ry="20" fill="none" stroke="#6b4c1a" stroke-width="2"/>
-        
-        <!-- ЛЕВАЯ ЛАПА -->
         <ellipse cx="135" cy="202" rx="14" ry="9" fill="#daa520" stroke="#6b4c1a" stroke-width="2"/>
-        <!-- Подушечки на левой лапе -->
         <ellipse cx="130" cy="204" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
         <ellipse cx="136" cy="205" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
         <ellipse cx="142" cy="204" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
-        
-        <!-- ПРАВАЯ ЛАПА -->
         <ellipse cx="185" cy="202" rx="14" ry="9" fill="#daa520" stroke="#6b4c1a" stroke-width="2"/>
-        <!-- Подушечки на правой лапе -->
         <ellipse cx="178" cy="204" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
         <ellipse cx="184" cy="205" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
         <ellipse cx="190" cy="204" rx="3" ry="2" fill="#c9843d" opacity="0.6"/>
       </g>
-
-      <!-- ПОДВИЖНАЯ ГОЛОВА -->
       <g class="kz-pet-head" id="kz-pet-head">
         <g class="kz-pet-head-group">
           <g class="kz-pet-ear-left">
@@ -164,7 +152,6 @@
     </svg>`;
   }
 
-  // === SVG: КОШКА НА ДИВАНЕ (поднята ещё на 8px выше) ===
   function svgCatOnSofa() {
     return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
       <ellipse cx="160" cy="212" rx="150" ry="6" fill="rgba(0,0,0,0.12)"/>
@@ -186,8 +173,6 @@
           <path d="M -6 -1 L 4 -1 L 8 -3 L 8 1 L 4 -1 Z" fill="#7fb8d6" stroke="#4a7a99" stroke-width="0.6"/>
         </g>
       </g>
-
-      <!-- СТАТИЧНОЕ ТЕЛО (поднято ещё на 8px) -->
       <g class="kz-pet-body-static">
         <ellipse cx="170" cy="135" rx="70" ry="32" fill="#f4a460" stroke="#8b5a2b" stroke-width="2.5"/>
         <path d="M 130 120 Q 140 125 135 138" stroke="#c9843d" stroke-width="2.5" fill="none" stroke-linecap="round"/>
@@ -198,15 +183,11 @@
         <ellipse cx="115" cy="158" rx="20" ry="9" fill="#f4a460" stroke="#8b5a2b" stroke-width="2"/>
         <path d="M 105 158 L 125 158" stroke="#c9843d" stroke-width="1" opacity="0.5"/>
       </g>
-
-      <!-- ХВОСТ (поднят на 8px) -->
       <g class="kz-pet-tail-sway">
         <path d="M 230 140 Q 260 135 275 120 Q 285 105 275 95" stroke="#f4a460" stroke-width="8" fill="none" stroke-linecap="round"/>
         <path d="M 230 140 Q 260 135 275 120 Q 285 105 275 95" stroke="#8b5a2b" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.4"/>
         <circle cx="275" cy="95" r="5" fill="#e6a15c" stroke="#8b5a2b" stroke-width="1.5"/>
       </g>
-
-      <!-- ПОДВИЖНАЯ ГОЛОВА (поднята на 8px) -->
       <g class="kz-pet-head" id="kz-pet-head">
         <g class="kz-pet-head-group">
           <g class="kz-pet-ear-left">
@@ -251,17 +232,13 @@
     </svg>`;
   }
 
-  // === Загрузка ===
   function loadPet() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return null;
       var data = JSON.parse(raw);
       if (!data || (data.type !== 'cat' && data.type !== 'dog')) return null;
-      return {
-        type: data.type,
-        name: String(data.name || (data.type === 'cat' ? 'Барсик' : 'Рекс')).slice(0, 20)
-      };
+      return { type: data.type, name: String(data.name || (data.type === 'cat' ? 'Барсик' : 'Рекс')).slice(0, 20) };
     } catch (e) { return null; }
   }
 
@@ -269,25 +246,23 @@
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pet)); } catch (e) {}
   }
 
-  // === Создание зоны ===
   function buildZone() {
     injectStyles();
-
     zone = document.createElement('div');
     zone.id = 'kizamia-pet-zone';
+    
+    // === ИЗМЕНЕНО: Уменьшены размеры контейнера с 320x220 до 260x180 ===
+    // Браузер автоматически масштабирует SVG (viewBox="0 0 320 220") под этот размер.
     zone.style.cssText = [
       'position: fixed', 'left: 16px', 'bottom: 16px',
-      'width: 320px', 'height: 220px',
+      'width: 260px', 'height: 180px', 
       'pointer-events: none', 'z-index: 50',
       'overflow: visible', 'user-select: none',
       'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
     ].join(';');
 
     petRoot = document.createElement('div');
-    petRoot.style.cssText = [
-      'position: absolute', 'inset: 0',
-      'pointer-events: auto', 'cursor: pointer'
-    ].join(';');
+    petRoot.style.cssText = 'position: absolute; inset: 0; pointer-events: auto; cursor: pointer;';
     petRoot.innerHTML = state.type === 'cat' ? svgCatOnSofa() : svgDogInHouse();
     petRoot.title = state.name;
     zone.appendChild(petRoot);
@@ -296,70 +271,42 @@
     mouseMoveHandler = function (e) {
       var currentHead = petRoot.querySelector('#kz-pet-head');
       if (!currentHead) return;
-      
       var rect = petRoot.getBoundingClientRect();
+      
+      // Эти расчёты автоматически адаптируются под новый размер (260x180)
       var headCx = rect.left + rect.width * 0.5;
       var headCy = rect.top + rect.height * 0.6;
-
-      var dx = (e.clientX - headCx) / (window.innerWidth / 2);
-      var dy = (e.clientY - headCy) / (window.innerHeight / 2);
-
-      dx = Math.max(-1, Math.min(1, dx));
-      dy = Math.max(-1, Math.min(1, dy));
-
-      var headDx = dx * 4;
-      var headDy = dy * 3;
-      var headRot = dx * 2.5;
+      var dx = Math.max(-1, Math.min(1, (e.clientX - headCx) / (window.innerWidth / 2)));
+      var dy = Math.max(-1, Math.min(1, (e.clientY - headCy) / (window.innerHeight / 2)));
       
-      currentHead.style.transform = 'translate(' + headDx + 'px, ' + headDy + 'px) rotate(' + headRot + 'deg)';
-
-      var currentEyes = petRoot.querySelectorAll('.kz-pet-pupil');
-      currentEyes.forEach(function (eye) {
+      currentHead.style.transform = 'translate(' + (dx * 4) + 'px, ' + (dy * 3) + 'px) rotate(' + (dx * 2.5) + 'deg)';
+      petRoot.querySelectorAll('.kz-pet-pupil').forEach(function (eye) {
         eye.style.transform = 'translate(' + (dx * 3) + 'px, ' + (dy * 3) + 'px)';
       });
     };
 
     document.addEventListener('mousemove', mouseMoveHandler);
-
-    petRoot.addEventListener('contextmenu', function (e) {
-      e.preventDefault();
-      showPetMenu(e.clientX, e.clientY);
-    });
-
+    petRoot.addEventListener('contextmenu', function (e) { e.preventDefault(); showPetMenu(e.clientX, e.clientY); });
     petRoot.addEventListener('click', onPetClick);
   }
 
-  // === Клик ===
   function onPetClick(e) {
     var head = petRoot.querySelector('#kz-pet-head');
     if (!head) return;
     var orig = head.style.transform || '';
     head.style.transition = 'transform 0.15s ease-out';
     head.style.transform = orig + ' scale(1.04)';
-    setTimeout(function () {
-      head.style.transform = orig;
-    }, 200);
-
+    setTimeout(function () { head.style.transform = orig; }, 200);
     spawnHearts(e.clientX, e.clientY);
   }
 
-  // === Сердечки при клике ===
   function spawnHearts(x, y) {
     for (var i = 0; i < 4; i++) {
       (function (idx) {
         setTimeout(function () {
           var heart = document.createElement('div');
           heart.textContent = '❤️';
-          heart.style.cssText = [
-            'position: fixed',
-            'left: ' + (x - 10 + (Math.random() - 0.5) * 30) + 'px',
-            'top: ' + (y - 20) + 'px',
-            'font-size: ' + (12 + Math.random() * 8) + 'px',
-            'pointer-events: none',
-            'z-index: 99999',
-            'opacity: 1',
-            'transition: transform 1.2s ease-out, opacity 1.2s ease-out'
-          ].join(';');
+          heart.style.cssText = 'position: fixed; left: ' + (x - 10 + (Math.random() - 0.5) * 30) + 'px; top: ' + (y - 20) + 'px; font-size: ' + (12 + Math.random() * 8) + 'px; pointer-events: none; z-index: 99999; opacity: 1; transition: transform 1.2s ease-out, opacity 1.2s ease-out;';
           document.body.appendChild(heart);
           requestAnimationFrame(function () {
             heart.style.transform = 'translate(' + ((Math.random() - 0.5) * 40) + 'px, -80px) scale(1.4)';
@@ -371,30 +318,16 @@
     }
   }
 
-  // === Меню ===
   function showPetMenu(x, y) {
     var old = document.getElementById('kizamia-pet-menu');
     if (old) old.remove();
-
     var menu = document.createElement('div');
     menu.id = 'kizamia-pet-menu';
-    menu.style.cssText = [
-      'position: fixed', 'left: ' + x + 'px', 'top: ' + y + 'px',
-      'background: #fff', 'border: 1px solid #ddd', 'border-radius: 10px',
-      'box-shadow: 0 8px 24px rgba(0,0,0,0.15)', 'padding: 6px',
-      'z-index: 99999',
-      'font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      'font-size: 14px', 'min-width: 180px'
-    ].join(';');
+    menu.style.cssText = 'position: fixed; left: ' + x + 'px; top: ' + y + 'px; background: #fff; border: 1px solid #ddd; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); padding: 6px; z-index: 99999; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 14px; min-width: 180px;';
 
     function addItem(label, onClick) {
       var btn = document.createElement('button');
-      btn.style.cssText = [
-        'display: block', 'width: 100%', 'padding: 8px 12px',
-        'background: transparent', 'border: none', 'text-align: left',
-        'cursor: pointer', 'border-radius: 6px', 'font-size: 14px',
-        'color: #222', 'font-family: inherit'
-      ].join(';');
+      btn.style.cssText = 'display: block; width: 100%; padding: 8px 12px; background: transparent; border: none; text-align: left; cursor: pointer; border-radius: 6px; font-size: 14px; color: #222; font-family: inherit;';
       btn.textContent = label;
       btn.addEventListener('mouseenter', function () { btn.style.background = '#f5f5f5'; });
       btn.addEventListener('mouseleave', function () { btn.style.background = 'transparent'; });
@@ -404,54 +337,45 @@
 
     addItem('✏️ Переименовать', function () {
       var newName = prompt('Как зовут питомца?', state.name);
-      if (newName && newName.trim()) {
-        state.name = newName.trim().slice(0, 20);
-        savePet(state);
-        petRoot.title = state.name;
-      }
+      if (newName && newName.trim()) { state.name = newName.trim().slice(0, 20); savePet(state); petRoot.title = state.name; }
     });
-
     addItem('🔄 Сменить питомца', function () {
       state.type = state.type === 'cat' ? 'dog' : 'cat';
       savePet(state);
       petRoot.innerHTML = state.type === 'cat' ? svgCatOnSofa() : svgDogInHouse();
     });
-
     addItem('👁️ Убрать с экрана', function () {
-      zone.style.display = 'none';
       localStorage.setItem(STORAGE_KEY + '_hidden', '1');
+      applyVisibility();
     });
 
     document.body.appendChild(menu);
-
     setTimeout(function () {
       document.addEventListener('click', function hideMenu(e) {
-        if (!menu.contains(e.target)) {
-          menu.remove();
-          document.removeEventListener('click', hideMenu);
-        }
+        if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener('click', hideMenu); }
       });
     }, 0);
   }
 
-  // === Запуск ===
+  var listenersBound = false;
   function init() {
     state = loadPet();
-    
-    if (!state) {
-      state = { type: 'cat', name: 'Барсик' };
-      savePet(state);
+    if (!state) { state = { type: 'cat', name: 'Барсик' }; savePet(state); }
+
+    if (!listenersBound) {
+      listenersBound = true;
+      window.addEventListener('resize', function () { if (zone) zone.style.display = window.innerWidth < 768 ? 'none' : 'block'; });
+      
+      window.addEventListener('kizamia:pet:toggle-troubletab', function (e) {
+        try { localStorage.setItem(TT_STORAGE_KEY, e.detail.visible ? '1' : '0'); } catch (err) {}
+        applyVisibility();
+      });
+
+      window.addEventListener('storage', function (e) {
+        if (e.key === TT_STORAGE_KEY || e.key === STORAGE_KEY + '_hidden') applyVisibility();
+      });
     }
-    
-    if (localStorage.getItem(STORAGE_KEY + '_hidden') === '1') return;
-
-    buildZone();
-
-    window.addEventListener('resize', function () {
-      if (!zone) return;
-      if (window.innerWidth < 768) zone.style.display = 'none';
-      else zone.style.display = 'block';
-    });
+    applyVisibility();
   }
 
   if (document.readyState === 'loading') {
@@ -461,25 +385,12 @@
   }
 
   global.KizamiaPet = {
-    reload: function () {
-      if (mouseMoveHandler) {
-        document.removeEventListener('mousemove', mouseMoveHandler);
-      }
-      if (zone) {
-        zone.remove();
-      }
-      zone = null;
-      petRoot = null;
-      init();
-    },
-    hide: function () {
-      if (zone) zone.style.display = 'none';
-      localStorage.setItem(STORAGE_KEY + '_hidden', '1');
-    },
-    show: function () {
-      localStorage.removeItem(STORAGE_KEY + '_hidden');
-      if (!zone) init();
-      else zone.style.display = 'block';
+    reload: function () { destroyZone(); init(); },
+    hide: function () { localStorage.setItem(STORAGE_KEY + '_hidden', '1'); applyVisibility(); },
+    show: function () { localStorage.removeItem(STORAGE_KEY + '_hidden'); applyVisibility(); },
+    setTroubletabVisible: function (v) {
+      localStorage.setItem(TT_STORAGE_KEY, v ? '1' : '0');
+      applyVisibility();
     }
   };
 })(typeof window !== 'undefined' ? window : this);
