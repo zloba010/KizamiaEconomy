@@ -1,6 +1,7 @@
-/* kizamia-economy/economy-pet.js — v4.1
+/* kizamia-economy/economy-pet.js — v4.2
  * Питомец в своей зоне. Собака выглядывает из будки, кошка лежит на диване.
- * v4.1: Минималистичные формы будки и дивана в стиле сайта. Фиксированные цвета.
+ * v4.2: Возвращена текстура досок и черепицы будки. Кошка стала ярче и живее.
+ * Сердечки при клике теперь всегда красные.
  */
 (function (global) {
   'use strict';
@@ -121,19 +122,32 @@
     document.head.appendChild(style);
   }
 
+  /* ===== СОБАКА В БУДКЕ ===== */
   function svgDogInHouse() {
     return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
       <!-- Тень на полу -->
       <ellipse cx="160" cy="212" rx="140" ry="5" fill="#3e2723" opacity="0.12"/>
 
-      <!-- БУДКА (минималистичная) -->
+      <!-- БУДКА -->
       <g class="kz-house">
         <!-- Основание -->
         <rect x="60" y="110" width="200" height="100" rx="12" fill="#8d6e63" stroke="#6d4c41" stroke-width="1.5"/>
-        
-        <!-- Крыша (простой треугольник) -->
+
+        <!-- Доски на стенах (выразительная текстура) -->
+        <line x1="60" y1="130" x2="260" y2="130" stroke="#5d4037" stroke-width="1.2" opacity="0.35"/>
+        <line x1="60" y1="150" x2="260" y2="150" stroke="#5d4037" stroke-width="1.2" opacity="0.35"/>
+        <line x1="60" y1="170" x2="260" y2="170" stroke="#5d4037" stroke-width="1.2" opacity="0.35"/>
+        <line x1="60" y1="190" x2="260" y2="190" stroke="#5d4037" stroke-width="1.2" opacity="0.35"/>
+
+        <!-- Крыша -->
         <path d="M 50 110 L 160 50 L 270 110 Z" fill="#6d4c41" stroke="#5d4037" stroke-width="1.5" stroke-linejoin="round"/>
-        
+        <!-- Конёк крыши -->
+        <path d="M 65 110 L 160 58 L 255 110" fill="none" stroke="#5d4037" stroke-width="1.5" opacity="0.45"/>
+        <!-- Черепица (волнистые линии) -->
+        <path d="M 85 100 Q 100 94 115 100" fill="none" stroke="#5d4037" stroke-width="1.2" opacity="0.4"/>
+        <path d="M 135 90 Q 150 84 165 90" fill="none" stroke="#5d4037" stroke-width="1.2" opacity="0.4"/>
+        <path d="M 185 95 Q 200 89 215 95" fill="none" stroke="#5d4037" stroke-width="1.2" opacity="0.4"/>
+
         <!-- Вход (арка) -->
         <path d="M 120 210 L 120 150 Q 120 120 160 120 Q 200 120 200 150 L 200 210 Z" fill="#3e2723" opacity="0.85"/>
         <path d="M 125 210 L 125 152 Q 125 125 160 125 Q 195 125 195 152 L 195 210" fill="none" stroke="#5d4037" stroke-width="1" opacity="0.4"/>
@@ -219,107 +233,108 @@
     </svg>`;
   }
 
+  /* ===== КОШКА НА ДИВАНЕ (яркая, живая) ===== */
   function svgCatOnSofa() {
     return `<svg viewBox="0 0 320 220" class="kz-pet-svg" xmlns="http://www.w3.org/2000/svg">
       <!-- Тень на полу -->
       <ellipse cx="160" cy="212" rx="140" ry="5" fill="#3e2723" opacity="0.12"/>
 
-      <!-- ДИВАН (минималистичный) -->
+      <!-- ДИВАН (контрастный, насыщенный) -->
       <g class="kz-sofa">
         <!-- Тень дивана -->
         <ellipse cx="160" cy="205" rx="125" ry="4" fill="#3e2723" opacity="0.15"/>
 
         <!-- Спинка -->
-        <rect x="50" y="85" width="220" height="45" rx="14" fill="#a1887f" stroke="#8d6e63" stroke-width="1.3"/>
-        
+        <rect x="50" y="85" width="220" height="45" rx="14" fill="#8b6050" stroke="#6d4c41" stroke-width="1.5"/>
+
         <!-- Сиденье -->
-        <rect x="50" y="125" width="220" height="50" rx="14" fill="#a1887f" stroke="#8d6e63" stroke-width="1.3"/>
-        
+        <rect x="50" y="125" width="220" height="50" rx="14" fill="#8b6050" stroke="#6d4c41" stroke-width="1.5"/>
+
         <!-- Подушки сиденья -->
-        <rect x="60" y="130" width="95" height="40" rx="10" fill="#cbb29c" opacity="0.85"/>
-        <rect x="165" y="130" width="95" height="40" rx="10" fill="#cbb29c" opacity="0.85"/>
+        <rect x="60" y="130" width="95" height="40" rx="10" fill="#c8906a" opacity="0.9"/>
+        <rect x="165" y="130" width="95" height="40" rx="10" fill="#c8906a" opacity="0.9"/>
 
         <!-- Подлокотники -->
-        <rect x="30" y="110" width="30" height="65" rx="12" fill="#cbb29c" stroke="#8d6e63" stroke-width="1.3"/>
-        <rect x="260" y="110" width="30" height="65" rx="12" fill="#cbb29c" stroke="#8d6e63" stroke-width="1.3"/>
+        <rect x="30" y="110" width="30" height="65" rx="12" fill="#a87860" stroke="#6d4c41" stroke-width="1.5"/>
+        <rect x="260" y="110" width="30" height="65" rx="12" fill="#a87860" stroke="#6d4c41" stroke-width="1.5"/>
 
         <!-- Ножки -->
-        <rect x="55" y="175" width="8" height="20" rx="2" fill="#6d4c41"/>
-        <rect x="257" y="175" width="8" height="20" rx="2" fill="#6d4c41"/>
+        <rect x="55" y="175" width="8" height="20" rx="2" fill="#4a3020"/>
+        <rect x="257" y="175" width="8" height="20" rx="2" fill="#4a3020"/>
 
         <!-- Миска на полу -->
         <g transform="translate(60, 200)">
           <ellipse cx="0" cy="12" rx="22" ry="2.5" fill="#3e2723" opacity="0.12"/>
           <path d="M -17 0 Q -17 12 0 12 Q 17 12 17 0 Z" fill="#f4ebd9" stroke="#8d6e63" stroke-width="1.2"/>
-          <ellipse cx="0" cy="0" rx="17" ry="3.5" fill="#cbb29c" stroke="#8d6e63" stroke-width="1.2"/>
+          <ellipse cx="0" cy="0" rx="17" ry="3.5" fill="#c8906a" stroke="#8d6e63" stroke-width="1.2"/>
           <!-- Рыбка -->
-          <path d="M -5 -1 L 3 -1 L 7 -2.5 L 7 0.5 L 3 -1 Z" fill="#a1887f" stroke="#8d6e63" stroke-width="0.5"/>
+          <path d="M -5 -1 L 3 -1 L 7 -2.5 L 7 0.5 L 3 -1 Z" fill="#8b6050" stroke="#6d4c41" stroke-width="0.5"/>
         </g>
       </g>
 
-      <!-- СТАТИЧНОЕ ТЕЛО КОШКИ -->
+      <!-- СТАТИЧНОЕ ТЕЛО КОШКИ (насыщенная рыжая шерсть) -->
       <g class="kz-pet-body-static">
         <!-- Туловище -->
-        <ellipse cx="170" cy="135" rx="68" ry="30" fill="#e8c39e" stroke="#8d6e63" stroke-width="1.5"/>
-        <!-- Полоски -->
-        <path d="M 130 120 Q 140 125 135 138" stroke="#c08a5a" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.55"/>
-        <path d="M 150 118 Q 160 123 155 136" stroke="#c08a5a" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.55"/>
-        <path d="M 180 118 Q 190 123 185 136" stroke="#c08a5a" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.55"/>
-        <path d="M 205 120 Q 215 125 210 138" stroke="#c08a5a" stroke-width="1.5" fill="none" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="170" cy="135" rx="68" ry="30" fill="#f0a860" stroke="#8d6e63" stroke-width="1.5"/>
+        <!-- Полоски (яркие, выразительные) -->
+        <path d="M 130 120 Q 140 125 135 138" stroke="#c07030" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
+        <path d="M 150 118 Q 160 123 155 136" stroke="#c07030" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
+        <path d="M 180 118 Q 190 123 185 136" stroke="#c07030" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
+        <path d="M 205 120 Q 215 125 210 138" stroke="#c07030" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
         <!-- Задняя лапа -->
-        <ellipse cx="220" cy="160" rx="20" ry="9" fill="#c08a5a" stroke="#8d6e63" stroke-width="1.2"/>
+        <ellipse cx="220" cy="160" rx="20" ry="9" fill="#d89048" stroke="#8d6e63" stroke-width="1.2"/>
         <!-- Передняя лапа -->
-        <ellipse cx="115" cy="158" rx="18" ry="8" fill="#e8c39e" stroke="#8d6e63" stroke-width="1.2"/>
+        <ellipse cx="115" cy="158" rx="18" ry="8" fill="#f0a860" stroke="#8d6e63" stroke-width="1.2"/>
       </g>
 
       <!-- ХВОСТ -->
       <g class="kz-pet-tail-sway">
-        <path d="M 230 140 Q 260 135 275 120 Q 285 105 275 95" stroke="#e8c39e" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <path d="M 230 140 Q 260 135 275 120 Q 285 105 275 95" stroke="#f0a860" stroke-width="7" fill="none" stroke-linecap="round"/>
         <path d="M 230 140 Q 260 135 275 120 Q 285 105 275 95" stroke="#8d6e63" stroke-width="1.2" fill="none" stroke-linecap="round" opacity="0.35"/>
-        <circle cx="275" cy="95" r="4.5" fill="#c08a5a" stroke="#8d6e63" stroke-width="1"/>
+        <circle cx="275" cy="95" r="4.5" fill="#d89048" stroke="#8d6e63" stroke-width="1"/>
       </g>
 
       <!-- ПОДВИЖНАЯ ГОЛОВА -->
       <g class="kz-pet-head" id="kz-pet-head">
         <g class="kz-pet-head-group">
           <!-- Голова -->
-          <ellipse cx="115" cy="125" rx="40" ry="36" fill="#e8c39e" stroke="#8d6e63" stroke-width="1.5"/>
-          <ellipse cx="115" cy="138" rx="26" ry="18" fill="#f4ebd9"/>
+          <ellipse cx="115" cy="125" rx="40" ry="36" fill="#f0a860" stroke="#8d6e63" stroke-width="1.5"/>
+          <ellipse cx="115" cy="138" rx="26" ry="18" fill="#fce4c8"/>
 
           <!-- ВИСЯЧИЕ УШКИ (шотландская вислоухая) -->
           <g class="kz-pet-ear-left">
-            <path d="M 95 95 Q 85 92 78 98 Q 72 105 75 112 Q 78 115 85 112 Q 90 108 92 102 Z" fill="#e8c39e" stroke="#8d6e63" stroke-width="1.3" stroke-linejoin="round"/>
-            <path d="M 90 98 Q 83 96 78 101 Q 75 106 77 110 Q 80 111 84 108 Q 88 105 89 101 Z" fill="#f4ebd9" opacity="0.75"/>
+            <path d="M 95 95 Q 85 92 78 98 Q 72 105 75 112 Q 78 115 85 112 Q 90 108 92 102 Z" fill="#f0a860" stroke="#8d6e63" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M 90 98 Q 83 96 78 101 Q 75 106 77 110 Q 80 111 84 108 Q 88 105 89 101 Z" fill="#fce4c8" opacity="0.75"/>
             <path d="M 88 100 Q 82 102 79 107" stroke="#8d6e63" stroke-width="0.7" fill="none" opacity="0.35"/>
           </g>
           <g class="kz-pet-ear-right">
-            <path d="M 135 95 Q 145 92 152 98 Q 158 105 155 112 Q 152 115 145 112 Q 140 108 138 102 Z" fill="#e8c39e" stroke="#8d6e63" stroke-width="1.3" stroke-linejoin="round"/>
-            <path d="M 140 98 Q 147 96 152 101 Q 155 106 153 110 Q 150 111 146 108 Q 142 105 141 101 Z" fill="#f4ebd9" opacity="0.75"/>
+            <path d="M 135 95 Q 145 92 152 98 Q 158 105 155 112 Q 152 115 145 112 Q 140 108 138 102 Z" fill="#f0a860" stroke="#8d6e63" stroke-width="1.3" stroke-linejoin="round"/>
+            <path d="M 140 98 Q 147 96 152 101 Q 155 106 153 110 Q 150 111 146 108 Q 142 105 141 101 Z" fill="#fce4c8" opacity="0.75"/>
             <path d="M 142 100 Q 148 102 151 107" stroke="#8d6e63" stroke-width="0.7" fill="none" opacity="0.35"/>
           </g>
 
           <!-- Полоска на лбу -->
-          <path d="M 110 98 Q 115 105 120 98" stroke="#c08a5a" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+          <path d="M 110 98 Q 115 105 120 98" stroke="#c07030" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.8"/>
 
-          <!-- ГЛАЗА -->
+          <!-- ГЛАЗА (яркие, янтарные) -->
           <g class="kz-pet-eye-left">
-            <ellipse cx="100" cy="123" rx="8" ry="9" fill="#c9843d" stroke="#3e2723" stroke-width="1"/>
+            <ellipse cx="100" cy="123" rx="8" ry="9" fill="#d4a030" stroke="#3e2723" stroke-width="1"/>
             <ellipse class="kz-pet-pupil" cx="100" cy="123" rx="3" ry="7" fill="#3e2723"/>
             <circle cx="98" cy="120" r="1.8" fill="#fff" opacity="0.95"/>
             <circle cx="102" cy="126" r="0.8" fill="#fff" opacity="0.6"/>
-            <ellipse class="kz-pet-eyelid" cx="100" cy="123" rx="9" ry="10" fill="#e8c39e"/>
+            <ellipse class="kz-pet-eyelid" cx="100" cy="123" rx="9" ry="10" fill="#f0a860"/>
           </g>
           <g class="kz-pet-eye-right">
-            <ellipse cx="130" cy="123" rx="8" ry="9" fill="#c9843d" stroke="#3e2723" stroke-width="1"/>
+            <ellipse cx="130" cy="123" rx="8" ry="9" fill="#d4a030" stroke="#3e2723" stroke-width="1"/>
             <ellipse class="kz-pet-pupil" cx="130" cy="123" rx="3" ry="7" fill="#3e2723"/>
             <circle cx="128" cy="120" r="1.8" fill="#fff" opacity="0.95"/>
             <circle cx="132" cy="126" r="0.8" fill="#fff" opacity="0.6"/>
-            <ellipse class="kz-pet-eyelid-b" cx="130" cy="123" rx="9" ry="10" fill="#e8c39e"/>
+            <ellipse class="kz-pet-eyelid-b" cx="130" cy="123" rx="9" ry="10" fill="#f0a860"/>
           </g>
 
           <!-- Румянец -->
-          <ellipse cx="84" cy="136" rx="6" ry="3.5" fill="#ff1744" opacity="0.28"/>
-          <ellipse cx="146" cy="136" rx="6" ry="3.5" fill="#ff1744" opacity="0.28"/>
+          <ellipse cx="84" cy="136" rx="6" ry="3.5" fill="#ff1744" opacity="0.3"/>
+          <ellipse cx="146" cy="136" rx="6" ry="3.5" fill="#ff1744" opacity="0.3"/>
 
           <!-- Носик -->
           <path class="kz-pet-nose" d="M 111 140 L 119 140 L 115 143 Z" fill="#ff1744"/>
@@ -404,13 +419,13 @@
     spawnHearts(e.clientX, e.clientY);
   }
 
+  /* === Сердечки — ВСЕГДА КРАСНЫЕ === */
   function spawnHearts(x, y) {
     for (var i = 0; i < 4; i++) {
       (function (idx) {
         setTimeout(function () {
           var heart = document.createElement('div');
           heart.textContent = '❤';
-          var accent = getComputedStyle(document.body).getPropertyValue('--accent-color').trim() || '#ff1744';
           heart.style.cssText = [
             'position: fixed',
             'left: ' + (x - 10 + (Math.random() - 0.5) * 30) + 'px',
@@ -418,7 +433,7 @@
             'font-size: ' + (14 + Math.random() * 8) + 'px',
             'pointer-events: none',
             'z-index: 99999',
-            'color: ' + accent,
+            'color: #ff1744',
             'opacity: 1',
             'transition: transform 1.2s ease-out, opacity 1.2s ease-out',
             'filter: drop-shadow(0 2px 4px rgba(0,0,0,0.15))'
